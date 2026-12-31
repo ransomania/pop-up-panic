@@ -1,5 +1,6 @@
 name: Test and build
-# Tests Pop-up Panic on a PC, then makes the simulator, the FM-1 package and a page that installs it. Nothing is made public.
+# Tests Pop-up Panic on a PC, then makes the simulator, the FM-1 package and a page that installs it.
+# A push to main also puts the simulator and the installer on the public site (Settings > Pages > Source: GitHub Actions).
 on: [push, workflow_dispatch]
 permissions:
   contents: read
@@ -51,6 +52,12 @@ jobs:
           python3 tools/installer.py out/pop-up-panic.fwsc "Build $GITHUB_RUN_NUMBER" out/install-pop-up-panic.html
           node tools/check_build.mjs out/pop-up-panic.fwsc build.log tessera/build/melodee.dis
           cp build/site/index.html out/simulator.html; cp build.log out/
+          python3 tools/site.py out/pop-up-panic.fwsc "Build $GITHUB_RUN_NUMBER" out-site
+          python3 tests/site_test.py out-site
+      - uses: actions/upload-pages-artifact@v3
+        if: github.ref == 'refs/heads/main'
+        with:
+          path: out-site
       - uses: actions/upload-artifact@v4
         with:
           name: pop-up-panic
@@ -60,3 +67,18 @@ jobs:
         with:
           name: build-log
           path: build.log
+
+  site:
+    needs: build
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-22.04
+    concurrency: pages
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.go.outputs.page_url }}
+    steps:
+      - id: go
+        uses: actions/deploy-pages@v4

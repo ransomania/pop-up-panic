@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <title>Install Pop-up Panic on the FM-1</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<!--HEAD-->
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&amp;family=Silkscreen&amp;display=swap">
 <style>
 :root { --ink: #2c2350; --red: #a8231b; }
@@ -15,8 +16,9 @@ button { min-height: 60px; padding: 0 28px; border: 0; border-radius: 10px; back
 </style>
 </head>
 <body><main>
+<!--NAV-->
 <h1>Install Pop-up Panic</h1>
-<p>@@BUILD@@. Connect the FM-1 to this computer by USB, switch it on, and open this file in Chrome or Edge.</p>
+<p>@@BUILD@@. Connect the FM-1 to this computer by USB, switch it on, and open this @@THING@@ in Chrome or Edge.</p>
 <div class="box"><p><b>A test build, for a grown-up to install.</b> Tested on a computer, not on a real FM-1. It takes the place of the firmware that is on there. Back up what you want to keep first.</p><p>It saves nothing on the FM-1: the pop-ups you change are gone when you switch it off.</p></div>
 <p>The FM-1 needs Tessera or one of its relatives on it already. From the official firmware, install <a href="https://rastapopolix.github.io/tessera/webapp/installer/">Tessera</a> first.</p>
 <button type="button" id="go">Install Pop-up Panic</button>
@@ -43,7 +45,7 @@ function check(raw) {
   let ok = false; for (let i = raw.indexOf(MARK[0]); i >= 0 && !ok; i = raw.indexOf(MARK[0], i + 1)) ok = MARK.every((b, j) => raw[i + j] === b);
   if (!ok) throw new Error("there is no update loader in the package"); return logicalImage(raw);
 }
-try { image = check(Uint8Array.from(atob($("pkg").textContent.trim()), (c) => c.charCodeAt(0))); } catch (e) { $("go").disabled = true; say("This file is damaged. Download it again. " + e.message); }
+try { image = check(Uint8Array.from(atob($("pkg").textContent.trim()), (c) => c.charCodeAt(0))); } catch (e) { $("go").disabled = true; say("The package is damaged. Get this page again. " + e.message); }
 const WORDS = { start: "Asking the FM-1 to update...", verify: "The FM-1 checks the package...", loader: "Starting the update loader...", write: "Writing. Don't unplug the FM-1.", reboot: "Restarting...", done: "Done. The FM-1 runs Pop-up Panic. Press PLAY." };
 const ERR = { notfound: "No FM-1 found. Connect it by USB, switch it on and press Install again.", busy: "Another app holds the FM-1's MIDI port. Close it and press Install again.", model: "The device is not an FM-1.",
   noloader: "The update loader did not appear. Replug the USB cable and press Install again.", lost: "The FM-1 was disconnected. Reconnect it and press Install again.", stopped: "The FM-1 stopped the update. Press Install again.", noreturn: "The FM-1 did not come back. Switch it off and on.", mismatch: "Installed, but the FM-1 reports another firmware: " };
