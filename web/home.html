@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Pop-up Panic for the FM-1</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!--HEAD-->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&amp;family=Silkscreen&amp;display=swap">
+<style>
+:root { --ink: #2c2350; --bg: #ffcf33; --red: #a8231b; }
+* { box-sizing: border-box; min-width: 0; } body { margin: 0; color-scheme: light; background: var(--bg); color: var(--ink); font: 20px/1.5 "Atkinson Hyperlegible", Verdana, sans-serif; overflow-x: clip; }
+.band { padding: 44px max(20px, calc(50vw - 540px)); } h1, h2 { font-family: Silkscreen, ui-monospace, monospace; font-weight: 400; line-height: 1.05; margin: 0; color: var(--red); } h1 { font-size: clamp(38px, 6.4vw, 68px); } h2 { font-size: 26px; }
+.top { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 480px); gap: 48px; align-items: center; } .top div { display: grid; gap: 24px; } p { margin: 0; max-width: 58ch; }
+img { display: block; width: 100%; image-rendering: pixelated; border: 14px solid var(--ink); border-radius: 22px; background: var(--ink); }
+nav { display: flex; flex-wrap: wrap; gap: 12px; } nav a { display: flex; align-items: center; min-height: 60px; padding: 0 28px; border: 3px solid var(--ink); border-radius: 10px; color: var(--ink); font-weight: 700; text-decoration: none; } nav a:first-child { background: var(--ink); color: #fff; } nav a:hover { text-decoration: underline; } :focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+.three { background: #fffdf4; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 32px; } .three div { display: grid; gap: 14px; align-content: start; } .three p { font-size: 18px; }
+footer { font-size: 16px; } footer a { color: inherit; }
+@media (max-width: 760px) { .top, .three { grid-template-columns: 1fr; } .band { padding-block: 30px; } }
+</style>
+</head>
+<body>
+<main>
+<section class="band top"><div><h1>Pop-up Panic</h1><p>A silly groovebox for the M-VAVE FM-1. Every pop-up window is part of the tune, and they open by themselves.</p><nav aria-label="Pages"><a href="sim/">Play it now</a><a href="install/">Install it on an FM-1</a></nav></div><img src="img/start.png" width="480" height="480" alt="The FM-1's screen: a pixel sunset with a volcano, and three pop-ups, FREE CAKE, UPDATE and BORED?"></section>
+<section class="band three">
+<div><img src="img/danger.png" width="480" height="480" alt="The desktop buried in pop-ups under a red sky: CRASH IN 2 BARS"><h2>Too many</h2><p>Close the pop-ups to keep control, or let them pile up. The sky turns red and the volcano goes off.</p></div>
+<div><img src="img/crash.png" width="480" height="480" alt="A blue screen: PANIC! Pop-ups have eaten your computer"><h2>It crashes</h2><p>Right on the beat. It blames the last pop-up, then turns itself off and on again.</p></div>
+<div><img src="img/edit.png" width="480" height="480" alt="A pop-up opened for editing: a grid of notes and four knobs"><h2>Make your own</h2><p>Change the words, the tune and the sound of all 16 pop-ups.</p></div>
+</section>
+</main>
+<footer class="band"><p>A music toy: nothing here is a real virus. Free and open, GPL-3.0: <a href="<!--SRC-->">the source</a>. M-VAVE has no part in this project.</p></footer>
+</body>
+</html>

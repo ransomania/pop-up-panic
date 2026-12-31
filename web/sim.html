@@ -10,7 +10,7 @@
 <style>
 /* one look in light and dark: the desktop's navy on warning yellow */
 :root { --ink: #2c2350; --bg: #ffcf33; --red: #a8231b; --paper: #fffdf4; --px: Silkscreen, ui-monospace, monospace; }
-* { box-sizing: border-box; min-width: 0; }
+* { box-sizing: border-box; min-width: 0; } html { background: var(--bg); } [hidden] { display: none !important; }
 body { margin: 0; color-scheme: light; background: var(--bg); color: var(--ink); font: 18px/1.5 "Atkinson Hyperlegible", Verdana, sans-serif; overflow-x: clip; }
 h1, h2 { font-family: var(--px); font-weight: 400; margin: 0; color: var(--red); line-height: 1.05; }
 h1 { font-size: clamp(32px, 6vw, 52px); } h2 { font-size: 26px; margin-bottom: 14px; }
@@ -31,17 +31,31 @@ nav { display: flex; flex-wrap: wrap; gap: 10px; } nav a { display: flex; align-
 </style>
 <header class="band"><h1>Pop-up Panic</h1><p>Every pop-up is part of the tune, and they open by themselves. Close them, or let them pile up until it crashes.</p><!--NAV--></header>
 <main>
-<section class="band stage" aria-label="The FM-1"><div id="fm"></div></section>
+<section class="band stage" aria-label="The FM-1"><div id="fm"></div>
+<div class="film" id="film" hidden><button type="button" id="record" aria-pressed="false">RECORD</button><label><input type="checkbox" id="whole" checked> The whole FM-1, not just its screen</label><span id="filmed" role="status"></span></div></section>
+<style>
+.film { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 10px 20px; margin-top: 18px; } .film label { display: flex; align-items: center; gap: 8px; min-height: 44px; cursor: pointer; } .film input { width: 22px; height: 22px; accent-color: var(--ink); }
+#record { min-height: 48px; padding: 0 22px; border: 0; border-radius: 8px; background: var(--red); color: #fff; font-weight: 700; cursor: pointer; }
+.first { background: var(--ink); color: #fff; } .first h2 { color: var(--bg); } .first ol { margin: 0; padding-left: 1.3em; max-width: 64ch; } .first li { margin-bottom: 8px; padding-left: 4px; }
+</style>
+<section class="band first"><h2>Try this first</h2><ol>
+<li>Press <b>SWITCH ON</b>, then <b>PLAY</b>.</li>
+<li>Press the <b>sixth white key</b>. The cat joins in.</li>
+<li>Press <b>EDIT</b> to open the cat, then press some white keys. Each one is a step of its tune.</li>
+<li>Press <b>ARP</b> for a surprise. <b>FX</b> undoes it.</li>
+<li>Press <b>EDIT</b> again to go back. Turn <b>KNOB 1</b> all the way up and wait for the crash.</li></ol></section>
 <style>
 .keep { background: var(--paper); }
 .keep form { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
 .keep input { flex: 1 1 260px; height: 48px; padding: 0 12px; border: 3px solid var(--ink); border-radius: 8px; background: #fff; color: var(--ink); font: 16px ui-monospace, Menlo, Consolas, monospace; }
 .keep button { min-height: 48px; padding: 0 20px; border: 3px solid var(--ink); border-radius: 8px; background: var(--ink); color: #fff; font-weight: 700; cursor: pointer; }
 .keep button.quiet { background: transparent; color: var(--ink); }
+#told:empty { display: none; } .files { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px; }
 #told { min-height: 1.5em; margin-top: 8px; font-weight: 700; }
 </style>
 <section class="band keep"><h2>Save code</h2><p>This code holds all 16 pop-ups. Copy it somewhere safe, or paste one in and press Load. A code from the first version works here too.</p>
-<form id="form"><input id="code" aria-label="Save code" autocomplete="off" spellcheck="false"><button type="submit">Load</button><button type="button" id="copy">Copy</button><button type="button" id="factory" class="quiet">Put back the silly ones</button></form><p id="told" role="status"></p></section>
+<form id="form"><input id="code" aria-label="Save code" autocomplete="off" spellcheck="false"><button type="submit">Load</button><button type="button" id="copy">Copy</button><button type="button" id="factory" class="quiet">Put back the silly ones</button></form>
+<div class="files" id="files" hidden><button type="button" id="fsave" class="quiet">Save as a file</button><button type="button" id="fload" class="quiet">Load a file</button><input type="file" id="ffile" accept=".pop,.txt" hidden></div><p id="told" role="status"></p></section>
 <style>
 .how { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap: 34px 48px; }
 dl { display: grid; grid-template-columns: 124px minmax(0, 1fr); gap: 8px 16px; margin: 0; } dt { font-weight: 700; } dd { margin: 0; }
@@ -56,6 +70,7 @@ dl { display: grid; grid-template-columns: 124px minmax(0, 1fr); gap: 8px 16px; 
 <script id="wasm" type="text/plain">@@WASM@@</script>
 <script type="module">
 @@SHELL@@
+@@RECORD@@
 {
 const $ = (i) => document.getElementById(i), KEY = "pop-up-panic-1", CHARS = " ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!?.,'-+%&:";
 const list = (id, a) => { $(id).innerHTML = a.map(([t, d]) => `<dt>${t}</dt><dd>${d}</dd>`).join(""); };
@@ -103,6 +118,14 @@ WebAssembly.instantiate(bin, {}).then(({ instance }) => {
   setInterval(keep, 800);
   $("form").addEventListener("submit", (e) => { e.preventDefault(); if (unpack($("code").value)) { $("code").blur(); keep(); $("code").value = pack(); told("Loaded."); } else told("That code isn't complete. Copy all of it, from POP1 to the end."); });
   $("copy").addEventListener("click", async () => { keep(); $("code").value = pack(); try { await navigator.clipboard.writeText($("code").value); told("Copied."); } catch (e) { $("code").select(); told("Press Ctrl+C or Command+C to copy it."); } });
+  /* files and films need a page that may download: the site, not every frame */
+  if (document.querySelector("meta[name=pop-site]")) {
+    $("files").hidden = $("film").hidden = false;
+    $("fsave").addEventListener("click", () => { keep(); const a = document.createElement("a"), u = URL.createObjectURL(new Blob([pack()], { type: "text/plain" })); a.href = u; a.download = "my-pop-ups.pop"; a.click(); setTimeout(() => URL.revokeObjectURL(u), 10000); told("Saved to your downloads."); });
+    $("fload").addEventListener("click", () => $("ffile").click());
+    $("ffile").addEventListener("change", async () => { const f = $("ffile").files[0]; $("ffile").value = ""; if (!f) return; if (f.size < 20000 && unpack(await f.text())) { keep(); $("code").value = pack(); told("Loaded " + f.name + "."); } else told("That isn't a Pop-up Panic file."); });
+    recorder({ root: $("fm"), canvas: fm.canvas, button: $("record"), say: (s) => { $("filmed").textContent = s; }, name: "pop-up-panic", whole: () => $("whole").checked, audio: () => (ac ? { ac, node: gain } : null) });
+  }
   let sure = 0; $("factory").addEventListener("click", () => { if (Date.now() - sure > 4000) { sure = Date.now(); told("This replaces all 16 pop-ups. Press it again if you're sure."); return; } sure = 0; x.factory(); keep(); $("code").value = pack(); told("The silly ones are back."); });
   /* the sound: a script node, since a worklet file may not load in this frame; without it the clock below runs the tune */
   wake = () => {
