@@ -1,0 +1,60 @@
+/* SPDX-License-Identifier: GPL-3.0-only
+ * Pop-up Panic: a groovebox for the M-VAVE FM-1 where every pop-up window is part of the tune.
+ * Portable C11: no libm, no malloc, no 64-bit division, no double. The host calls the functions below. */
+#ifndef POP_H
+#define POP_H
+#include <stdint.h>
+#define NPOP 16
+#define NSTEP 16
+#define NNOTE 10
+#define REST 255
+#define LETTERS 9
+enum { B_FX, B_SEL, B_ENV, B_LFO, B_EDIT, B_GLO, B_HOME, B_SAVE, B_ARP, B_SEQ, B_PLAY, B_REC, B_OCTD, B_OCTU, B_COUNT };
+enum { K_SELECT, K_ALGO, K_PRESETS, K_1, K_2, K_3, K_4, K_COUNT };
+enum { PH_PLAY, PH_CRASH, PH_BOOT };
+/* one pop-up. FIXED: 51 bytes, the web page reads and writes it */
+typedef struct {
+    char w[3][LETTERS + 1];                                     /* its title and two lines */
+    uint8_t p[NSTEP];                                           /* the note on each step, or REST */
+    uint8_t v; int8_t o; uint8_t l, n; int8_t b;                /* whose sound; octave; loudness; length; bend */
+} pop_t;
+_Static_assert(sizeof(pop_t) == 51, "the page knows this layout");
+typedef struct {
+    uint8_t bpm, pushy, limit, silly;                           /* what KNOB 1 to 4 set */
+    uint8_t on, phase, step, boot, started, danger;             /* danger: bars until the crash, 0 none */
+    int8_t wait;
+    uint8_t open[NPOP], nopen;                                  /* in the order they opened: the last is on top */
+    uint8_t editing, solo, edit;
+    uint8_t fresh;                                              /* a pop-up opened by itself: the screen says POP! */
+} state_t;
+extern pop_t P[NPOP];
+extern const pop_t FACTORY[NPOP];
+extern const uint8_t COLOUR[NPOP];
+extern const char *const VOICE[NPOP];
+extern state_t S;
+/* engine.c */
+void eng_boot(float rate, uint32_t seed);
+void eng_run(float *l, float *r, uint32_t n);
+void eng_play(int on);
+void eng_crash(void);
+int eng_is_open(int i);
+void eng_set(int i, int open);
+void eng_hear(int i, int note);                                 /* now, whatever the sequencer does */
+uint32_t eng_random(uint32_t below);
+/* synth.c */
+void syn_boot(float rate);
+void syn_note(const pop_t *p, int note, float wild);
+void syn_boom(void);
+void syn_blip(float hz, float s, float vol);
+void syn_run(float *out, uint32_t n);
+/* ui.c, draw.c */
+#define SCR 120                                                 /* dots; each is 2 x 2 of the FM-1's pixels */
+extern uint8_t fb[SCR * SCR], led_key[27], led_btn[B_COUNT];
+extern const uint32_t PAL[32];
+void ui_boot(void);
+void ui_key(int k, int down);
+void ui_btn(int b, int down);
+void ui_turn(int role, int n);
+void ui_draw(uint32_t ms);
+void ui_loaded(void);                                           /* P was replaced from outside */
+#endif

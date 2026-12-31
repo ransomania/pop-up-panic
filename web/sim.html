@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Pop-up Panic on the FM-1</title>
+<meta name="claude:search" content="A playable FM-1 synthesizer in the browser running Pop-up Panic, a silly groovebox where every pop-up window on a pixel desktop is part of the tune. Pop-ups open by themselves, a volcano erupts and the screen crashes to blue if there are too many. You can edit each pop-up's words, tune and sound, and keep them with a save code.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&amp;family=Silkscreen&amp;display=swap">
+<style>
+/* one look in light and dark: the desktop's navy on warning yellow */
+:root { --ink: #2c2350; --bg: #ffcf33; --red: #a8231b; --paper: #fffdf4; --px: Silkscreen, ui-monospace, monospace; }
+* { box-sizing: border-box; min-width: 0; }
+body { margin: 0; color-scheme: light; background: var(--bg); color: var(--ink); font: 18px/1.5 "Atkinson Hyperlegible", Verdana, sans-serif; overflow-x: clip; }
+h1, h2 { font-family: var(--px); font-weight: 400; margin: 0; color: var(--red); line-height: 1.05; }
+h1 { font-size: clamp(32px, 6vw, 52px); } h2 { font-size: 26px; margin-bottom: 14px; }
+.band { padding: 26px max(16px, calc(50vw - 560px)); }
+p { margin: 0; max-width: 62ch; }
+button, input { font: inherit; }
+:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+<style>
+header { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 32px; }
+header p { flex: 1 1 340px; font-size: 19px; }
+.stage { padding-top: 0; }
+</style>
+<header class="band"><h1>Pop-up Panic</h1><p>Every pop-up is part of the tune, and they open by themselves. Close them, or let them pile up until it crashes.</p></header>
+<main>
+<section class="band stage" aria-label="The FM-1"><div id="fm"></div></section>
+<style>
+.keep { background: var(--paper); }
+.keep form { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
+.keep input { flex: 1 1 260px; height: 48px; padding: 0 12px; border: 3px solid var(--ink); border-radius: 8px; background: #fff; color: var(--ink); font: 16px ui-monospace, Menlo, Consolas, monospace; }
+.keep button { min-height: 48px; padding: 0 20px; border: 3px solid var(--ink); border-radius: 8px; background: var(--ink); color: #fff; font-weight: 700; cursor: pointer; }
+.keep button.quiet { background: transparent; color: var(--ink); }
+#told { min-height: 1.5em; margin-top: 8px; font-weight: 700; }
+</style>
+<section class="band keep"><h2>Save code</h2><p>This code holds all 16 pop-ups. Copy it somewhere safe, or paste one in and press Load. A code from the first version works here too.</p>
+<form id="form"><input id="code" aria-label="Save code" autocomplete="off" spellcheck="false"><button type="submit">Load</button><button type="button" id="copy">Copy</button><button type="button" id="factory" class="quiet">Put back the silly ones</button></form><p id="told" role="status"></p></section>
+<style>
+.how { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap: 34px 48px; }
+dl { display: grid; grid-template-columns: 124px minmax(0, 1fr); gap: 8px 16px; margin: 0; } dt { font-weight: 700; } dd { margin: 0; }
+</style>
+<section class="band how">
+<div><h2>Playing</h2><dl id="play"></dl></div>
+<div><h2>Editing</h2><dl id="edit"></dl></div>
+<div><h2>On a computer</h2><dl id="comp"></dl></div>
+</section>
+<footer class="band"><p>A test version in the browser, not on a real FM-1 yet. Nothing here is a real virus: it is a music toy. GPL-3.0. The drawing of the FM-1 is by Theo Dainis, after Felucca's by Leo Kuroshita.</p></footer>
+</main>
+<script id="wasm" type="text/plain">@@WASM@@</script>
+<script type="module">
+@@SHELL@@
+{
+const $ = (i) => document.getElementById(i), KEY = "pop-up-panic-1", CHARS = " ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!?.,'-+%&:";
+const list = (id, a) => { $(id).innerHTML = a.map(([t, d]) => `<dt>${t}</dt><dd>${d}</dd>`).join(""); };
+list("play", [["White keys", "Open and close the 16 pop-ups"], ["Black keys", "Play the last pop-up you pressed, live"], ["KNOB 1", "How pushy the pop-ups are"], ["KNOB 2", "Speed"], ["KNOB 3", "How many it takes to crash"], ["KNOB 4", "How silly it gets before a crash"], ["HOME", "Close them all"], ["REC", "Crash it now"]]);
+list("edit", [["EDIT", "Change the last pop-up you pressed. Again: done"], ["White keys", "The 16 steps: add a note, or take it away"], ["Black keys", "Choose the note. Hold a step to change that one"], ["ALGORITHM", "Turn the page: tune, shape, words"], ["KNOB 1 to 4", "What the screen shows above each one"], ["SELECT", "Go to another pop-up"], ["ARP", "Surprise me"], ["SEQ", "Hear this one alone"], ["FX", "Undo"], ["LFO, SEL", "Clear it, or bring back the original"]]);
+list("comp", [["Knobs", "Drag up and down, or use the mouse wheel"], ["Shift-click", "Holds a key or button down"], ["A to K, Z to ,", "The white keys"], ["1 to 0", "The black keys"], ["Space", "PLAY"], ["Enter", "EDIT"], ["Backspace", "Undo"]]);
+const PLAYN = { btn: ["", "", "", "", "EDIT THE LAST POP-UP", "", "CLOSE THEM ALL", "", "", "", "", "CRASH IT!", "", ""], knob: ["WHICH POP-UP TO EDIT", "", "", "PUSHINESS", "SPEED", "CRASHES AT", "SILLINESS"] };
+const EDITN = { btn: ["UNDO", "BRING BACK THE ORIGINAL", "", "CLEAR THE TUNE", "DONE", "", "DONE", "", "SURPRISE ME", "SOLO", "", "", "AN OCTAVE DOWN", "AN OCTAVE UP"], knob: ["ANOTHER POP-UP", "TURN THE PAGE", "SOUND", "", "", "", ""] };
+const names = { btn: [], knob: [], key: {} };
+const label = (ed) => { const n = ed ? EDITN : PLAYN; n.btn.forEach((s, i) => { names.btn[i] = s; }); n.knob.forEach((s, i) => { names.knob[i] = s; }); WHITE.forEach((k, i) => { names.key[k] = (ed ? "STEP " : "POP-UP ") + (i + 1); }); BLACK.forEach((k, i) => { names.key[k] = i < 10 ? "NOTE " + (i + 1) : "HEAR IT"; }); };
+label(0);
+let x, ac, gain, vol = .5, heard = 0, wake = () => {};
+const fm = fm1($("fm"), { screen: "The FM-1's screen: a pixel desktop with pop-up windows", hint: "Press SWITCH ON, then PLAY", names, start: () => wake(),
+  button: (b, d) => { wake(); x.btn(b, d); }, key: (k, d) => { wake(); x.key(k, d); }, turn: (r, n) => { wake(); x.turn(r, n); }, master: (v) => { vol = v * v; if (gain) gain.gain.value = vol; } });
+
+/* the pop-ups as a save code: the same one as the first version's page */
+const mem = () => new Uint8Array(x.memory.buffer, x.pops(), 16 * 51), clean = (s) => [...String(s).toUpperCase()].map((c) => CHARS.includes(c) ? c : " ").join("").slice(0, 9).trimEnd();
+function pack() {
+  const m = mem(), i8 = (v) => v << 24 >> 24, out = ["POP1"];
+  for (let i = 0; i < 16; i++) {
+    const p = m.subarray(i * 51, i * 51 + 51), w = [0, 1, 2].map((j) => { let s = ""; for (let k = j * 10; p[k] && k < j * 10 + 9; k++) s += String.fromCharCode(p[k]); return s; });
+    out.push([...w, [...p.subarray(30, 46)].map((n) => n > 9 ? "." : n).join(""), p[46], i8(p[47]), p[48], p[49], i8(p[50])].join("~"));
+  }
+  return out.join("|");
+}
+function unpack(t) {
+  const a = String(t).trim().split("|"); if (a[0] !== "POP1" || a.length !== 17) return false;
+  const m = new Uint8Array(16 * 51), R = [[0, 15], [-2, 2], [0, 10], [0, 10], [-12, 12]];
+  for (let i = 0; i < 16; i++) {
+    const f = a[i + 1].split("~"); if (f.length !== 9 || !/^[.0-9]{16}$/.test(f[3])) return false;
+    for (let j = 0; j < 3; j++) [...clean(f[j])].forEach((c, k) => { m[i * 51 + j * 10 + k] = c.charCodeAt(0); });
+    [...f[3]].forEach((c, k) => { m[i * 51 + 30 + k] = c === "." ? 255 : Number(c); });
+    for (let j = 0; j < 5; j++) { const v = Number(f[4 + j]); if (!Number.isInteger(v) || v < R[j][0] || v > R[j][1]) return false; m[i * 51 + 46 + j] = v; }
+  }
+  mem().set(m); x.loaded(); return true;
+}
+const told = (s) => { $("told").textContent = s; };
+
+const bin = Uint8Array.from(atob($("wasm").textContent.trim()), (c) => c.charCodeAt(0));
+WebAssembly.instantiate(bin, {}).then(({ instance }) => {
+  x = instance.exports; const seed = () => (Math.random() * 4294967295) >>> 0; x.boot(44100, seed());
+  try { const s = localStorage.getItem(KEY); if (s) unpack(s); } catch (e) {}
+  let last = pack(); $("code").value = last;
+  const keep = () => { const s = pack(); if (s === last) return; last = s; if (document.activeElement !== $("code")) $("code").value = s; try { localStorage.setItem(KEY, s); } catch (e) {} };
+  setInterval(keep, 800);
+  $("form").addEventListener("submit", (e) => { e.preventDefault(); if (unpack($("code").value)) { $("code").blur(); keep(); $("code").value = pack(); told("Loaded."); } else told("That code isn't complete. Copy all of it, from POP1 to the end."); });
+  $("copy").addEventListener("click", async () => { keep(); $("code").value = pack(); try { await navigator.clipboard.writeText($("code").value); told("Copied."); } catch (e) { $("code").select(); told("Press Ctrl+C or Command+C to copy it."); } });
+  let sure = 0; $("factory").addEventListener("click", () => { if (Date.now() - sure > 4000) { sure = Date.now(); told("This replaces all 16 pop-ups. Press it again if you're sure."); return; } sure = 0; x.factory(); keep(); $("code").value = pack(); told("The silly ones are back."); });
+  /* the sound: a script node, since a worklet file may not load in this frame; without it the clock below runs the tune */
+  wake = () => {
+    if (!ac) {
+      const A = window.AudioContext || window.webkitAudioContext; if (!A) return;
+      try {
+        ac = new A(); x.rate(ac.sampleRate, seed()); gain = ac.createGain(); gain.gain.value = vol; const sp = ac.createScriptProcessor(1024, 0, 2);
+        sp.onaudioprocess = (e) => { heard = performance.now(); x.render(1024); const f = new Float32Array(x.memory.buffer); e.outputBuffer.getChannelData(0).set(f.subarray(x.left() >> 2, (x.left() >> 2) + 1024)); e.outputBuffer.getChannelData(1).set(f.subarray(x.right() >> 2, (x.right() >> 2) + 1024)); };
+        sp.connect(gain); gain.connect(ac.destination); window._sp = sp;
+      } catch (e) { ac = null; }
+    }
+    if (ac && ac.state !== "running") ac.resume().catch(() => {});
+  };
+  const W = "asdfghjkzxcvbnm,", B = "1234567890", BT = { " ": 10, Enter: 4, Backspace: 0 }, down = {};
+  addEventListener("keydown", (e) => {
+    if (e.metaKey || e.ctrlKey || e.altKey || !fm.isOn() || e.target.closest?.("input, .keep button, a")) return;
+    const k = e.key.length > 1 ? e.key : e.key.toLowerCase(), i = k.length === 1 ? W.indexOf(k) : -1, j = k.length === 1 ? B.indexOf(k) : -1, at = i >= 0 ? ["key", WHITE[i]] : j >= 0 ? ["key", BLACK[j]] : k in BT ? ["btn", BT[k]] : null;
+    if (!at) return; e.preventDefault(); if (!e.repeat) { down[e.code] = at; fm.press(...at, 1); }
+  });
+  addEventListener("keyup", (e) => { const at = down[e.code]; if (at) { delete down[e.code]; fm.press(...at, 0); } });
+  const cx = fm.canvas.getContext("2d"), im = cx.createImageData(240, 240), px = new Uint32Array(im.data.buffer), pal = [...new Uint32Array(x.memory.buffer, x.pal(), 32)].map((c) => (0xff000000 | (c & 255) << 16 | (c & 0xff00) | c >> 16) >>> 0);
+  let t0 = performance.now(), mode = 0;
+  const frame = (t) => {
+    requestAnimationFrame(frame); if (t - t0 < 30) return; const dt = Math.min(t - t0, 90); t0 = t; if (!fm.isOn()) return;
+    if (t - heard > 250) x.render(Math.min(4096, dt * 44.1 | 0));
+    x.draw(t >>> 0); if (x.editing() !== mode) { mode = x.editing(); label(mode); }
+    const f = new Uint8Array(x.memory.buffer, x.screen(), 14400); for (let i = 0; i < 57600; i++) px[i] = pal[f[(i / 480 | 0) * 120 + (i % 240 >> 1)]]; cx.putImageData(im, 0, 0);
+    const m = new Uint8Array(x.memory.buffer), a = x.btns(), k = x.keys(); fm.lights((i) => m[a + i], (i) => m[k + i]);
+  };
+  requestAnimationFrame(frame); window._pop = { x, pack, unpack };
+}).catch((e) => fm.fail("It did not start: " + e.message));
+}
+</script>
+</body>
+</html>

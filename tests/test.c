@@ -1,0 +1,47 @@
+/* SPDX-License-Identifier: GPL-3.0-only
+ * The whole instrument on a PC: hours of random hands, then the things that must be so. Writes its screens to build/. */
+#include <stdio.h>
+#include <string.h>
+#include <stdlib.h>
+#include "../src/pop.h"
+static float L[512], R[512]; static uint32_t ms; static float peak; static double sum; static long ns;
+#define OK(c) do { if (!(c)) { printf("FAIL line %d: %s\n", __LINE__, #c); exit(1); } } while (0)
+static void run(int blocks) { while (blocks--) { eng_run(L, R, 512); for (int i = 0; i < 512; i++) { float a = L[i] < 0 ? -L[i] : L[i]; OK(a <= 1.f); if (a > peak) peak = a; sum += a * a; ns++; } ms += 12; } }
+static void shot(const char *n) { char f[64]; ui_draw(ms); snprintf(f, 64, "build/%s.ppm", n); FILE *o = fopen(f, "wb"); fprintf(o, "P6 120 120 255\n"); for (int i = 0; i < SCR * SCR; i++) { uint32_t c = PAL[fb[i]]; fputc(c >> 16, o); fputc(c >> 8, o); fputc(c, o); } fclose(o); }
+static void sane(void)
+{
+    OK(S.nopen <= NPOP); for (int i = 0; i < S.nopen; i++) for (int k = i + 1; k < S.nopen; k++) OK(S.open[i] != S.open[k]);
+    for (int i = 0; i < NPOP; i++) { for (int j = 0; j < 3; j++) OK(memchr(P[i].w[j], 0, 10)); for (int s = 0; s < 16; s++) OK(P[i].p[s] < NNOTE || P[i].p[s] == REST); OK(P[i].v < 16 && P[i].l <= 10 && P[i].n <= 10 && abs(P[i].o) <= 2 && abs(P[i].b) <= 12); }
+}
+static const int W[16] = {0, 2, 4, 6, 7, 9, 11, 12, 14, 16, 18, 19, 21, 23, 24, 26};
+static void tap(int k) { ui_key(k, 1); ui_key(k, 0); }
+int main(void)
+{
+    eng_boot(44100, 7); ui_boot(); shot("start");
+    int crashes = 0, was = 0, boots = 0; ui_btn(B_PLAY, 1);
+    for (int i = 0; i < 86 * 240; i++) { run(1); if (S.phase != was) { was = S.phase; if (was == PH_CRASH) { crashes++; if (crashes == 1) shot("crash"); } if (was == PH_BOOT) { boots++; run(60); if (boots == 1) shot("boot"); } } if (S.danger == 2 && !crashes) shot("danger"); sane(); }
+    printf("four minutes: %d crashes, %d reboots, peak %.2f, level %.3f\n", crashes, boots, peak, sum / ns); OK(crashes >= 3 && boots >= crashes - 1);
+    /* polite: nothing opens */
+    eng_boot(44100, 7); ui_boot(); ui_turn(K_1, -20); eng_play(1); run(86 * 20); OK(S.nopen == 3); ui_btn(B_HOME, 1); run(200); OK(S.nopen == 0); shot("empty");
+    /* edit: add, take away, hold and change, undo */
+    eng_boot(44100, 7); ui_boot(); tap(W[4]); OK(S.edit == 4 && eng_is_open(4)); ui_btn(B_EDIT, 1); OK(S.editing); shot("edit");
+    OK(P[4].p[1] == REST); tap(W[1]); OK(P[4].p[1] < NNOTE); tap(W[1]); OK(P[4].p[1] == REST);
+    ui_key(W[2], 1); OK(P[4].p[2] == 5); ui_turn(K_2, 2); ui_key(W[2], 0); OK(P[4].p[2] == 7); ui_btn(B_FX, 1); OK(P[4].p[2] == 5);
+    ui_btn(B_LFO, 1); for (int i = 0; i < 16; i++) OK(P[4].p[i] == REST); ui_btn(B_FX, 1); OK(P[4].p[0] == 0);
+    ui_turn(K_3, 1); ui_turn(K_3, 1); OK(P[4].o == 2); ui_btn(B_FX, 1); OK(P[4].o == 0);
+    ui_turn(K_ALGO, 1); shot("shape"); ui_turn(K_ALGO, 1); ui_turn(K_3, 1); OK(!strcmp(P[4].w[0], "CIG SALE")); ui_turn(K_2, 8); ui_turn(K_3, 3); OK(!strcmp(P[4].w[0], "CIG SALEC")); shot("words"); ui_btn(B_SEL, 1); OK(!memcmp(&P[4], &FACTORY[4], 51));
+    ui_btn(B_PLAY, 1); for (int i = 0; i < 86 * 60; i++) { run(1); OK(S.phase == PH_PLAY); } ui_btn(B_EDIT, 1); OK(!S.editing);
+    /* every sound at every extreme */
+    for (int v = 0; v < 16; v++) for (int o = -2; o <= 2; o += 2) for (int n = 0; n <= 10; n += 5) for (int b = -12; b <= 12; b += 12) { P[0].v = v; P[0].o = o; P[0].n = n; P[0].b = b; P[0].l = 10; eng_hear(0, 9); eng_hear(0, 0); run(12); }
+    P[0] = FACTORY[0];
+    /* each sound is heard */
+    for (int v = 0; v < 16; v++) { syn_boot(44100); sum = ns = 0; peak = 0; P[0].v = v; eng_play(0); eng_hear(0, 3); run(40); printf("%-15s peak %.2f\n", VOICE[v], peak); OK(peak > 0.02f); }
+    P[0] = FACTORY[0];
+    /* random hands */
+    srand(3); eng_boot(48000, 99); ui_boot();
+    for (long i = 0; i < 400000; i++) {
+        int r = rand() % 100; if (r < 45) ui_key(rand() % 27, rand() & 1); else if (r < 60) ui_btn(rand() % B_COUNT, 1); else if (r < 90) ui_turn(rand() % K_COUNT, rand() % 41 - 20); else run(1 + rand() % 3);
+        if (i % 50 == 0) { ui_draw(ms); sane(); }
+    }
+    printf("all good\n"); return 0;
+}

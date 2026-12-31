@@ -1,0 +1,92 @@
+/* SPDX-License-Identifier: GPL-3.0-only
+ * What opens, what plays and when it crashes. */
+#include "pop.h"
+#define _ REST
+pop_t P[NPOP];
+state_t S;
+enum { C_NAVY = 16, C_RED, C_GREEN, C_BROWN };
+const uint8_t COLOUR[NPOP] = {C_NAVY, C_NAVY, C_NAVY, C_RED, C_RED, C_BROWN, C_GREEN, C_GREEN, C_GREEN, C_GREEN, C_BROWN, C_BROWN, C_BROWN, C_BROWN, C_GREEN, C_RED};
+const char *const VOICE[NPOP] = {"THUMPING KICK", "TICKY HI-HAT", "CLAP", "ROLLING BASS", "JUMPY BASS", "MEOW", "DREAMY CHORD", "FAST SPARKLES",
+    "MAIN TUNE", "LITTLE BELL", "STUCK BEEP", "SAD DROOP", "LASER ZAP", "FROG CROAKS", "QUESTION", "MONSTER WOBBLE"};
+#define POP(i, t, a, b, ...) {{t, a, b}, {__VA_ARGS__}, i, 0, 7, 5, 0}
+const pop_t FACTORY[NPOP] = {
+    POP(0, "FREE CAKE", "CLICK", "NOW!!", 0,_,_,_, 0,_,_,_, 0,_,_,_, 0,_,_,_),
+    POP(1, "YOU WON!", "A MILLION", "SPOONS", _,_,0,_, _,_,0,_, _,_,0,_, _,_,0,0),
+    POP(2, "OH NO", "WE LOST", "THE CAT", _,_,_,_, 0,_,_,_, _,_,_,_, 0,_,_,0),
+    POP(3, "UPDATE", "NOW OR", "NOW?", 0,_,_,0, _,_,2,_, 0,_,_,0, _,3,_,2),
+    POP(4, "BIG SALE", "USED", "SOCKS", 0,_,5,_, 0,_,5,_, 3,_,7,_, 2,_,5,_),
+    POP(5, "1 NEW CAT", "IT SAYS", "MEOW", 0,_,_,_, _,_,_,_, 3,_,_,_, _,_,_,_),
+    POP(6, "SLOW PC?", "FEED IT", "CHEESE", 0,_,_,_, _,_,_,_, 2,_,_,_, _,_,_,_),
+    POP(7, "HOT DEAL", "3 FOR", "THE MOON", 0,2,5,7, 5,2,0,2, 5,7,9,0, 5,7,2,5),
+    POP(8, "BORED?", "LICK A", "WALL", 5,_,_,7, _,_,9,_, 7,_,_,5, _,3,_,_),
+    POP(9, "ACCEPT?", "YES", "ALSO YES", 9,_,_,_, _,_,7,_, _,_,_,_, 5,_,_,_),
+    POP(10, "LOADING", "99%", "99%", 0,_,0,_, 0,_,0,_, 0,_,0,_, 0,0,0,0),
+    POP(11, "LOW POWER", "PLUG IN", "A POTATO", _,_,_,_, _,_,_,_, 7,_,_,_, _,_,_,_),
+    POP(12, "VIRUS??", "SURELY", "NOT", 0,_,_,_, _,_,0,_, _,_,0,_, _,_,_,_),
+    POP(13, "WEATHER", "RAINING", "FROGS", _,_,0,_, _,0,_,_, _,_,0,_, 0,0,_,_),
+    POP(14, "QUIZ", "ARE YOU", "A CHAIR?", 0,_,2,_, 4,_,7,_, _,_,_,_, _,_,_,_),
+    POP(15, "DO NOT", "OPEN", "THIS", 0,_,_,_, _,_,_,_, 0,_,_,_, 0,_,_,_),
+};
+#undef _
+static float SRe = 44100.f, left_; static uint32_t rnd = 1; static uint8_t pos;
+
+uint32_t eng_random(uint32_t below) { rnd ^= rnd << 13; rnd ^= rnd >> 17; rnd ^= rnd << 5; return (rnd >> 8) % below; }
+int eng_is_open(int i) { int k; for (k = 0; k < S.nopen; k++) if (S.open[k] == i) return 1; return 0; }
+void eng_set(int i, int open)
+{
+    int k, n = 0;
+    if (open) { if (!eng_is_open(i)) S.open[S.nopen++] = (uint8_t)i; }
+    else { for (k = 0; k < S.nopen; k++) if (S.open[k] != i) S.open[n++] = S.open[k]; S.nopen = (uint8_t)n; }
+    if (S.nopen < S.limit) S.danger = 0;
+}
+void eng_hear(int i, int note) { if (note < NNOTE) syn_note(&P[i], note, 0); }
+void eng_boot(float rate, uint32_t seed)
+{
+    int i; SRe = rate; rnd = seed | 1u; syn_boot(rate);
+    for (i = 0; i < NPOP; i++) P[i] = FACTORY[i];
+    S = (state_t){.bpm = 124, .pushy = 6, .limit = 9, .silly = 5}; S.open[0] = 0; S.open[1] = 3; S.open[2] = 8; S.nopen = 3;
+    pos = 0; left_ = 0;
+}
+void eng_play(int on) { S.on = on != 0; pos = 0; left_ = 0; S.started = 0; S.step = 0; S.phase = PH_PLAY; S.danger = 0; }
+void eng_crash(void) { if (S.phase != PH_PLAY || S.editing) return; if (!S.on) { S.on = 1; left_ = 0; } syn_boom(); S.phase = PH_CRASH; S.wait = 2; S.danger = 0; pos = 1; S.started = 1; left_ += 15.f / (float)S.bpm * SRe; }
+
+static void bar(void)                                           /* at each bar's first step: does another one open? */
+{
+    if (S.danger) { if (--S.danger == 0) { S.danger = 0; syn_boom(); S.phase = PH_CRASH; S.wait = 2; return; } }
+    if (S.nopen < NPOP && eng_random(10) < S.pushy) {
+        int k = (int)eng_random((uint32_t)(NPOP - S.nopen)), i;
+        for (i = 0; i < NPOP; i++) if (!eng_is_open(i) && k-- == 0) { eng_set(i, 1); S.fresh = 1; break; }
+    }
+}
+static void tick(void)
+{
+    int step = pos, k; float wild; pos = (uint8_t)((pos + 1) & 15);
+    if (S.phase != PH_PLAY) {
+        static const float UP[4] = {261.6f, 293.7f, 329.6f, 392.f};
+        if (step == 0) S.wait--;
+        if (S.phase == PH_CRASH) { if (S.wait <= 0) { S.phase = PH_BOOT; S.wait = 1; S.boot = 0; syn_blip(220, 0.12f, 0.1f); } return; }
+        if (S.wait <= 0) { S.phase = PH_PLAY; S.nopen = 1; S.open[0] = 0; S.started = 0; }
+        else { if ((step & 3) == 0) syn_blip(UP[step >> 2], 0.1f, 0.09f); S.boot = (uint8_t)(step + 1); return; }
+    }
+    if (S.editing) {                                            /* nothing opens or crashes while one is being edited */
+        S.step = (uint8_t)step; S.danger = 0; S.started = 0;
+        if (S.solo) eng_hear(S.edit, P[S.edit].p[step]); else for (k = 0; k < S.nopen; k++) eng_hear(S.open[k], P[S.open[k]].p[step]);
+        return;
+    }
+    if (step == 0 && S.started) { bar(); if (S.phase != PH_PLAY) return; }
+    S.started = 1; S.step = (uint8_t)step;
+    if (S.nopen >= S.limit) { if (!S.danger) S.danger = 4; } else S.danger = 0;
+    wild = S.danger ? (float)(5 - S.danger) * 0.024f * (float)S.silly : 0;
+    for (k = 0; k < S.nopen; k++) { int c = P[S.open[k]].p[step]; if (c < NNOTE) syn_note(&P[S.open[k]], c, wild); }
+    if (S.danger == 1 && step >= 8) syn_blip(300.f + (float)step * 60.f, 0.06f, 0.12f);
+}
+void eng_run(float *l, float *r, uint32_t n)
+{
+    uint32_t at = 0, i;
+    while (at < n) {
+        uint32_t m = n - at;
+        if (S.on) { while (left_ < 1.f) { tick(); left_ += 15.f / (float)S.bpm * SRe; } if ((float)m > left_) m = (uint32_t)left_; left_ -= (float)m; }
+        syn_run(l + at, m); at += m;
+    }
+    for (i = 0; i < n; i++) r[i] = l[i];
+}
