@@ -2,7 +2,8 @@
  * The FM-1's panel and its screen. */
 #include "pop.h"
 #include "font.h"
-uint8_t fb[SCR * SCR], led_key[27], led_btn[B_COUNT];
+uint8_t fb[SCR * SCR] POP_POOL, led_key[27], led_btn[B_COUNT], ui_cpu;
+const char *ui_build = "BROWSER", *ui_saves = "SAVED";
 const uint32_t PAL[32] = {0x000000, 0x2b1f5c, 0x5a2a7a, 0xa83a78, 0xe2605c, 0xf79a4b, 0xffc95e, 0xfff0b0, 0x1c5a86, 0x164870, 0x3f86b4, 0x3a1f4d, 0x7a3560,
     0x1f4a3c, 0xd9b8d0, 0xff5a2a, 0x2c2350, 0xc22f25, 0x14705d, 0x8a4b00, 0xffcf33, 0xf6f0df, 0xffffff, 0xcfc6e6, 0xc9bfdf, 0xdfd8ea, 0x1238c8, 0x7a1420, 0xa5262a, 0xb3261e, 0xa996ea, 0};
 enum { SEA = 8, SEA2, WAVE, VOLC, VOLC2, LAND, SMOKE, LAVA, NAVY, YELLOW = 20, PAPER, WHITE, DOTS, GRID, GRID2, BLUE, SKYRED, SKYRED2, FOOTRED };
@@ -10,8 +11,8 @@ enum { PG_TUNE, PG_SHAPE, PG_WORDS, PG_COUNT };
 
 /* ---- what the screen remembers ---- */
 static uint8_t page, at, note, line, place, held, touched, perf;  /* held: the step key that is down, + 1 */
-static char say[20]; static uint32_t say_ms, now_;              /* the foot's words, until say_ms */
-static struct { pop_t p; uint8_t i; } undo_[48]; static int nundo; static int last_edit;
+static char say[24]; static uint32_t say_ms, now_;              /* the foot's words, until say_ms */
+static struct { pop_t p; uint8_t i; } undo_[48] POP_POOL; static int nundo; static int last_edit;
 static const uint8_t WHITEK[16] = {0, 2, 4, 6, 7, 9, 11, 12, 14, 16, 18, 19, 21, 23, 24, 26}, BLACKK[11] = {1, 3, 5, 8, 10, 13, 15, 17, 20, 22, 25};
 static const char *const NAME[NNOTE] = {"A", "C", "D", "E", "G", "A+", "C+", "D+", "E+", "G+"};
 
@@ -77,7 +78,7 @@ static void window(int i)
     rect(x + 57, y + 1, 11, 9, YELLOW); num(b, i + 1);
     if (i < 9) mid(x + 63, y + 2, b, NAVY); else { rect(x + 58, y + 2, 1, 7, NAVY); b[0] = b[1]; b[1] = 0; text(x + 61, y + 2, b, NAVY); }
     text(x + 2, y + 2, p->w[0], WHITE); mid(x + 34, y + 12, p->w[1], NAVY); mid(x + 34, y + 21, p->w[2], c);
-    for (s = 0; s < NSTEP; s++) { if (S.on && s == S.step) rect(x + 2 + s * 4, y + 30, 4, 4, NAVY); rect(x + 3 + s * 4, y + 31, 2, 2, p->p[s] < NNOTE ? c : DOTS); }
+    for (s = 0; s < STEPS; s++) { if (S.on && s == S.step) rect(x + 2 + s * 4, y + 30, 4, 4, NAVY); rect(x + 3 + s * 4, y + 31, 2, 2, p->p[s] < NNOTE ? c : DOTS); }
 }
 static void foot(const char *s, int bg, int ink) { rect(0, 110, SCR, 10, bg); mid(60, 111, s, ink); }
 static void desk(void)
@@ -113,7 +114,7 @@ static void edit_(void)
     const pop_t *p = &P[S.edit]; int c = COLOUR[S.edit], i, r, head = S.on ? S.step : at; char b[24] = "", a[8] = "";
     rect(0, 0, SCR, SCR, NAVY); rect(1, 1, 118, 108, PAPER); rect(1, 1, 118, 10, c);
     num(b, S.edit + 1); cat(b, " "); cat(b, p->w[0]); text(4, 3, b, WHITE);
-    for (i = 0; i < PG_COUNT; i++) rect(97 + i * 7, 4, 5, 4, i == page ? YELLOW : NAVY);
+    for (i = 0; i < PG_COUNT; i++) rect(97 + i * 7, 4, 5, 4, i == page ? YELLOW : SMOKE);
     if (page == PG_WORDS) {
         static const char *const L[3] = {"TITLE", "LINE 1", "LINE 2"};
         text(6, 16, L[line], c);
@@ -122,7 +123,7 @@ static void edit_(void)
         dial(2, "CHAR", !a[0] || a[0] == ' ' ? "-" : a, glyph(a[0]), 0, (int)sizeof(CHARS) - 2, c);
     } else {
         rect(3 + head * 7, 11, 8, 63, YELLOW);
-        for (r = 0; r < NNOTE; r++) for (i = 0; i < NSTEP; i++) rect(4 + i * 7, 12 + r * 6, 6, 5, p->p[i] == NNOTE - 1 - r ? c : i & 3 ? GRID2 : GRID);
+        for (r = 0; r < NNOTE; r++) for (i = 0; i < STEPS; i++) rect(4 + i * 7, 12 + r * 6, 6, 5, p->p[i] == NNOTE - 1 - r ? c : i & 3 ? GRID2 : GRID);
         if (page == PG_TUNE) {
             int n = p->p[at] < NNOTE ? p->p[at] : note;
             num(a, p->v + 1); dial(0, "SND", a, p->v, 0, NPOP - 1, c); dial(1, "NOTE", NAME[n], n, 0, NNOTE - 1, c);
@@ -175,7 +176,7 @@ void ui_key(int k, int down)
     if (w >= 0 && !S.editing) {
         if (!down) return;
         i = !eng_is_open(w); eng_set(w, i); S.edit = (uint8_t)w; tell(i ? "" : "BYE ", P[w].w[0]);
-        if (i && !S.on) for (b = 0; b < NSTEP; b++) if (P[w].p[b] < NNOTE) { eng_hear(w, P[w].p[b]); break; }
+        if (i && !S.on) for (b = 0; b < STEPS; b++) if (P[w].p[b] < NNOTE) { eng_hear(w, P[w].p[b]); break; }
     } else if (w >= 0) {                                        /* a step: down adds a note; a tap on a note takes it away; held, KNOB 2 or a black key changes it */
         if (down) {
             at = (uint8_t)w; held = (uint8_t)(w + 1); last_edit = -1;
@@ -191,6 +192,8 @@ void ui_btn(int b, int down)
     if (!down) return;
     if (b == B_PLAY) { eng_play(!S.on); say_ms = now_; return; }
     if (b == B_REC && !S.editing) { eng_crash(); return; }
+    if (b == B_SAVE) { tell(ui_saves, ""); return; }
+    if (b == B_GLO) { tell(ui_build, ui_cpu ? " CPU " : ""); if (ui_cpu) { num(say, ui_cpu); cat(say, "%"); } return; }
     if (S.phase != PH_PLAY) return;
     if (b == B_EDIT || (b == B_HOME && S.editing)) { S.editing = !S.editing; S.solo = 0; S.danger = 0; held = 0; page = PG_TUNE; if (S.editing) pick(S.edit); return; }
     if (b == B_HOME) { S.nopen = 0; S.danger = 0; tell("PHEW", ""); return; }
@@ -198,11 +201,11 @@ void ui_btn(int b, int down)
     switch (b) {
     case B_FX: if (nundo) { nundo--; P[undo_[nundo].i] = undo_[nundo].p; if (S.edit != undo_[nundo].i) pick(undo_[nundo].i); last_edit = -1; tell("UNDO", ""); } else tell("NOTHING TO UNDO", ""); break;
     case B_SEL: *change(0) = FACTORY[S.edit]; tell("ORIGINAL", ""); hear(); break;
-    case B_LFO: p = change(0); for (i = 0; i < NSTEP; i++) p->p[i] = REST; tell("CLEARED", ""); break;
+    case B_LFO: p = change(0); for (i = 0; i < STEPS; i++) p->p[i] = REST; tell("CLEARED", ""); break;
     case B_SEQ: S.solo = !S.solo; tell(S.solo ? "SOLO" : "ALL TOGETHER", ""); break;
     case B_ARP:                                                 /* surprise me */
         p = change(0); n = (int)eng_random(6); { int few = 20 + (int)eng_random(40);
-        for (i = 0; i < NSTEP; i++) { n = clamp(n + (int)eng_random(5) - 2, 0, NNOTE - 1); p->p[i] = (int)eng_random(100) < few + (i & 3 ? 0 : 30) ? (uint8_t)n : REST; } }
+        for (i = 0; i < STEPS; i++) { n = clamp(n + (int)eng_random(5) - 2, 0, NNOTE - 1); p->p[i] = (int)eng_random(100) < few + (i & 3 ? 0 : 30) ? (uint8_t)n : REST; } }
         p->v = (uint8_t)eng_random(NPOP); p->o = 0; p->n = (uint8_t)(3 + eng_random(5)); p->b = eng_random(10) < 3 ? (int8_t)((int)eng_random(25) - 12) : 0;
         tell("SURPRISE!", ""); hear(); break;
     case B_OCTD: case B_OCTU: p = change(3); p->o = (int8_t)clamp(p->o + (b == B_OCTU ? 1 : -1), -2, 2); tell_n("OCTAVE ", p->o); hear(); break;

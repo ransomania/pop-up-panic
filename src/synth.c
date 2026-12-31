@@ -24,12 +24,12 @@ static float log2_(float x)                                     /* x > 0 */
     y = (x - 1.f) / (x + 1.f);
     return n + 2.8853901f * y * (1.f + y * y * (0.33333333f + y * y * (0.2f + y * y * 0.14285714f)));
 }
-static float sin_(float p)                                      /* p in turns, 0 .. 1 */
+static inline __attribute__((always_inline)) float sin_(float p)   /* p in turns, 0 .. 1 */
 {
-    float x, y; if (p > 0.5f) return -sin_(p - 0.5f); if (p > 0.25f) p = 0.5f - p;
-    x = p * 6.2831853f; y = x * x; return x * (1.f - y / 6.f * (1.f - y / 20.f * (1.f - y / 42.f)));
+    float x, y, s = 1.f; if (p > 0.5f) { s = -1.f; p -= 0.5f; } if (p > 0.25f) p = 0.5f - p;
+    x = p * 6.2831853f; y = x * x; return s * x * (1.f - y * (0.16666667f - y * (0.00833333f - y * 0.00019841f)));
 }
-static float hiss_(void) { nz ^= nz << 13; nz ^= nz >> 17; nz ^= nz << 5; return (float)(int32_t)nz * (1.f / 2147483648.f); }
+static inline __attribute__((always_inline)) float hiss_(void) { nz ^= nz << 13; nz ^= nz >> 17; nz ^= nz << 5; return (float)(int32_t)nz * (1.f / 2147483648.f); }
 
 void syn_boot(float rate) { int i; SR = rate; for (i = 0; i < NV; i++) V[i].live = 0; env_ = dc_ = dcx_ = 0; mod.len = mod.vol = mod.bend = 1.f; }
 
@@ -52,7 +52,7 @@ static void tone(float at, float f, float len, int type, float vol, float to, in
     v->wait = (int32_t)(at * SR); v->left = (int32_t)n; v->live = 1;
 }
 /* the corner of a square or a saw rounded, so that high notes stay clean */
-static inline float blep(float p, float d)
+static inline __attribute__((always_inline)) float blep(float p, float d)
 {
     if (p < d) { p /= d; return p + p - p * p - 1.f; }
     if (p > 1.f - d) { p = (p - 1.f) / d; return p * p + p + p + 1.f; }
@@ -90,7 +90,7 @@ void syn_note(const pop_t *p, int note, float wild)
 void syn_boom(void) { tone(0, 900, 1.6f, SAW, 0.35f, 30, LOW, 2400); tone(0, 110, 2.f, SINE, 0.9f, 28, 0, 0); tone(0, 100, 1.2f, NOISE, 0.6f, 0, LOW, 1800); }
 void syn_blip(float hz, float s, float vol) { tone(0, hz, s, SQUARE, vol, 0, 0, 0); }
 
-void syn_run(float *out, uint32_t n)
+POP_HOT void syn_run(float *out, uint32_t n)
 {
     uint32_t i; int k;
     for (i = 0; i < n; i++) out[i] = 0;
@@ -99,13 +99,11 @@ void syn_run(float *out, uint32_t n)
         for (i = 0; i < n && v->live; i++) {
             float x, d = v->f;
             if (v->wait > 0) { v->wait--; continue; }
-            switch (v->type) {
-            case SINE: x = sin_(v->ph); break;
-            case TRI: x = v->ph < 0.5f ? 4.f * v->ph - 1.f : 3.f - 4.f * v->ph; break;
-            case SQUARE: { float h = v->ph + 0.5f; if (h >= 1.f) h -= 1.f; x = (v->ph < 0.5f ? 1.f : -1.f) + blep(v->ph, d) - blep(h, d); break; }
-            case SAW: x = 2.f * v->ph - 1.f - blep(v->ph, d); break;
-            default: x = hiss_(); break;
-            }
+            if (v->type == SINE) x = sin_(v->ph);               /* (no switch: its table would be in the flash) */
+            else if (v->type == TRI) x = v->ph < 0.5f ? 4.f * v->ph - 1.f : 3.f - 4.f * v->ph;
+            else if (v->type == SQUARE) { float h = v->ph + 0.5f; if (h >= 1.f) h -= 1.f; x = (v->ph < 0.5f ? 1.f : -1.f) + blep(v->ph, d) - blep(h, d); }
+            else if (v->type == SAW) x = 2.f * v->ph - 1.f - blep(v->ph, d);
+            else x = hiss_();
             if (v->filt) {
                 float hi; v->lo += v->k * v->bp; hi = x - v->lo - 1.1f * v->bp; v->bp += v->k * hi;
                 x = v->filt == LOW ? v->lo : v->filt == BAND ? v->bp : hi;
@@ -121,6 +119,6 @@ void syn_run(float *out, uint32_t n)
         dc_ = x - dcx_ + 0.9975f * dc_; dcx_ = x; x = dc_;
         a = x < 0 ? -x : x; env_ += (a - env_) * (a > env_ ? 0.02f : 0.00015f);
         g = env_ > 0.35f ? 0.35f / env_ : 1.f; x *= g;
-        a = x < 0 ? -x : x; out[i] = x / (1.f + 0.35f * a * a) > 0.95f ? 0.95f : x / (1.f + 0.35f * a * a) < -0.95f ? -0.95f : x / (1.f + 0.35f * a * a);
+        x /= 1.f + 0.35f * x * x; out[i] = x > 0.95f ? 0.95f : x < -0.95f ? -0.95f : x;
     }
 }

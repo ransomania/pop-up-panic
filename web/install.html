@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Install Pop-up Panic on the FM-1</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&amp;family=Silkscreen&amp;display=swap">
+<style>
+:root { --ink: #2c2350; --red: #a8231b; }
+* { box-sizing: border-box; } body { margin: 0; color-scheme: light; background: #ffcf33; color: var(--ink); font: 18px/1.5 "Atkinson Hyperlegible", Verdana, sans-serif; }
+main { max-width: 720px; margin: 0 auto; padding: 36px 20px 60px; } h1, h2 { font-family: Silkscreen, ui-monospace, monospace; font-weight: 400; line-height: 1.1; color: var(--red); margin: 0 0 14px; } h1 { font-size: 40px; } h2 { font-size: 24px; margin-top: 36px; }
+p { margin: 0 0 14px; } li { margin-bottom: 8px; } a { color: inherit; } .box { background: #fffdf4; border-radius: 12px; padding: 18px 20px; margin: 20px 0; } .box p:last-child { margin: 0; }
+button { min-height: 60px; padding: 0 28px; border: 0; border-radius: 10px; background: var(--ink); color: #fff; font: 700 21px "Atkinson Hyperlegible", Verdana, sans-serif; cursor: pointer; } button:disabled { opacity: .5; cursor: default; } :focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+#status { min-height: 3em; margin-top: 16px; font-weight: 700; } #bar { height: 22px; border: 3px solid var(--ink); border-radius: 6px; padding: 2px; } #bar i { display: block; height: 100%; width: 0; background: var(--red); } [hidden] { display: none; } pre { white-space: pre-wrap; font-size: 13px; }
+</style>
+</head>
+<body><main>
+<h1>Install Pop-up Panic</h1>
+<p>@@BUILD@@. Connect the FM-1 to this computer by USB, switch it on, and open this file in Chrome or Edge.</p>
+<div class="box"><p><b>A test build, for a grown-up to install.</b> Tested on a computer, not on a real FM-1. It takes the place of the firmware that is on there. Back up what you want to keep first.</p><p>It saves nothing on the FM-1: the pop-ups you change are gone when you switch it off.</p></div>
+<p>The FM-1 needs Tessera or one of its relatives on it already. From the official firmware, install <a href="https://rastapopolix.github.io/tessera/webapp/installer/">Tessera</a> first.</p>
+<button type="button" id="go">Install Pop-up Panic</button>
+<p id="status" role="status" aria-live="polite"></p><div id="bar" hidden><i></i></div>
+<h2>If something goes wrong</h2>
+<ol><li>Close other apps that use MIDI: a DAW, an editor, another tab.</li><li>Don't unplug the FM-1 while it writes. If it is cut off, press Install again: the FM-1 waits until it is finished.</li><li>Still stuck? Hold <b>OCT-</b> alone while you switch on. The key lights flash three times. Press Install again.</li><li>To go back, use <a href="https://rastapopolix.github.io/tessera/webapp/installer/">Tessera's installer</a>, or the installer of the firmware you had.</li></ol>
+<details><summary>Details</summary><pre id="log"></pre></details>
+<p style="margin-top: 36px; font-size: 16px">GPL-3.0. The installer is by Kerem Kilic (Melodee) and Leo Kuroshita (Felucca), as used by Tessera. M-VAVE has no part in this project.</p>
+</main>
+<script id="pkg" type="text/plain">@@PACKAGE@@</script>
+<script type="module">
+/* fm1ota.js */
+@@OTA@@
+/* fm1pkg.js */
+@@PKG@@
+{
+const ID = "FM-1_767", MARK = Array.from("FELUCCA-LOADER-1", (c) => c.charCodeAt(0)), $ = (i) => document.getElementById(i);
+const say = (s) => { $("status").textContent = s; }, log = (s) => { $("log").textContent += s + "\n"; }, bar = (p) => { $("bar").hidden = p === null; if (p !== null) $("bar").firstChild.style.width = p + "%"; };
+let image = null, writing = false;
+addEventListener("beforeunload", (e) => { if (writing) { e.preventDefault(); e.returnValue = ""; } });
+/* the package is ours: its identity, intact blocks (Package checks the CRCs) and the update loader in it */
+function check(raw) {
+  new Package(raw); const id = productOf(raw); if (id !== ID) throw new Error(`this package is ${JSON.stringify(id)}, not ${ID}`);
+  let ok = false; for (let i = raw.indexOf(MARK[0]); i >= 0 && !ok; i = raw.indexOf(MARK[0], i + 1)) ok = MARK.every((b, j) => raw[i + j] === b);
+  if (!ok) throw new Error("there is no update loader in the package"); return logicalImage(raw);
+}
+try { image = check(Uint8Array.from(atob($("pkg").textContent.trim()), (c) => c.charCodeAt(0))); } catch (e) { $("go").disabled = true; say("This file is damaged. Download it again. " + e.message); }
+const WORDS = { start: "Asking the FM-1 to update...", verify: "The FM-1 checks the package...", loader: "Starting the update loader...", write: "Writing. Don't unplug the FM-1.", reboot: "Restarting...", done: "Done. The FM-1 runs Pop-up Panic. Press PLAY." };
+const ERR = { notfound: "No FM-1 found. Connect it by USB, switch it on and press Install again.", busy: "Another app holds the FM-1's MIDI port. Close it and press Install again.", model: "The device is not an FM-1.",
+  noloader: "The update loader did not appear. Replug the USB cable and press Install again.", lost: "The FM-1 was disconnected. Reconnect it and press Install again.", stopped: "The FM-1 stopped the update. Press Install again.", noreturn: "The FM-1 did not come back. Switch it off and on.", mismatch: "Installed, but the FM-1 reports another firmware: " };
+const refuse = (id) => say(id === STOCK_LOADER ? "The FM-1 waits in the official firmware's update mode. Nothing was sent. Use Tessera's installer to finish that first." : `The FM-1 waits in an update mode this file can't use (${id}). Nothing was sent.`);
+$("go").addEventListener("click", async () => {
+  if (writing || !image) return;
+  if (!navigator.requestMIDIAccess) { say("This browser can't reach the FM-1. Use Chrome or Edge on a computer."); return; }
+  if (!confirm("Install this test build of Pop-up Panic? It replaces the firmware on the FM-1. Keep the USB cable in until it is done.")) return;
+  writing = true; $("go").disabled = true; $("log").textContent = ""; bar(0); let midi, done = false;
+  const end = () => { writing = false; $("go").disabled = false; if (!done) bar(null); };
+  try { midi = await navigator.requestMIDIAccess({ sysex: true }); } catch (_) { say("The browser refused MIDI access. Allow it (the icon in the address bar) and press Install again."); end(); return; }
+  const total = 74 + Math.ceil(image.length / 512);
+  const step = (k, n) => { if (WORDS[k]) say(WORDS[k]); if (k === "verify") bar(Math.min(5, n / total * 100)); if (k === "write") bar(Math.min(97, (74 + n) / total * 100)); if (k === "reboot") bar(98); if (k === "done") { bar(100); done = true; } };
+  try {
+    const up = new Updater(midi, log), ota = await up.find((id) => /^ota-/i.test(id.model));
+    if (ota) { ota.link.close(); if (ota.id.text !== TESSERA_LOADER) refuse(ota.id.text); else if (!(await up.resume(image, step, ID, TESSERA_LOADER))) say(ERR.stopped); }
+    else await up.install(image, ID, step, TESSERA_LOADER);
+  } catch (e) { if (e && e.code === "wrongloader") refuse(e.detail); else say(e && ERR[e.code] ? ERR[e.code] + (e.code === "mismatch" ? e.detail : "") : `Error: ${e && e.message}`); log(String(e && e.stack || e)); }
+  end();
+});
+window._installer = { ready: () => !!image, size: () => image && image.length };
+}
+</script>
+</body></html>

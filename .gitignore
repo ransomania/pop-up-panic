@@ -1,1 +1,6 @@
 build/
+tessera/
+.deps/
+app/build_number.h
+__pycache__/
+build.log
