@@ -49,6 +49,7 @@ jobs:
           mkdir -p out
           cp "$(find tessera/build -name 'pop-up-panic*.fwsc' | head -1)" out/pop-up-panic.fwsc
           python3 tools/installer.py out/pop-up-panic.fwsc "Build $GITHUB_RUN_NUMBER" out/install-pop-up-panic.html
+          node tools/check_build.mjs out/pop-up-panic.fwsc build.log tessera/build/melodee.dis
           cp build/site/index.html out/simulator.html; cp build.log out/
       - uses: actions/upload-artifact@v4
         with:
