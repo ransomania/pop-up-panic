@@ -136,3 +136,4 @@
 #define window pop_window
 #define ERROR_ pop_ERROR_
 #define crash_ pop_crash_
+#define CODE pop_CODE

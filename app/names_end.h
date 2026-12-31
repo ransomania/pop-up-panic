@@ -136,3 +136,5 @@
 #undef window
 #undef ERROR_
 #undef crash_
+#undef CODE
+#undef MORE

@@ -30,12 +30,15 @@ typedef struct {
     uint8_t open[NPOP], nopen;                                  /* in the order they opened: the last is on top */
     uint8_t editing, solo, edit;
     uint8_t error;                                              /* which code this crash has */
+    uint8_t code, want[4], got;                                 /* a crash: its key code, the four white keys that unlock it, how many are done */
     uint8_t fresh;                                              /* a pop-up opened by itself: the screen says POP! */
 } state_t;
 extern pop_t P[NPOP];
 extern const pop_t FACTORY[NPOP];
 extern const uint8_t COLOUR[NPOP];
 extern const char *const VOICE[NPOP];
+#define NCODE 3
+extern const char *const CODE[NCODE][2];                        /* the crash's key codes, in one line or two of 19 */
 #define NERROR 8
 extern const char *const ERROR_[NERROR];                        /* the blue screen's codes: at most 12 letters */
 extern state_t S;
@@ -44,6 +47,7 @@ void eng_boot(float rate, uint32_t seed);
 void eng_run(float *l, float *r, uint32_t n);
 void eng_play(int on);
 void eng_crash(void);
+int eng_unlock(int key);                                        /* a white key while it is crashed: 1 right, 0 wrong, 2 unlocked */
 int eng_is_open(int i);
 void eng_set(int i, int open);
 void eng_hear(int i, int note);                                 /* now, whatever the sequencer does */
