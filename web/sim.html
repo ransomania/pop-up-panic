@@ -5,6 +5,7 @@
 <title>Pop-up Panic on the FM-1</title>
 <meta name="claude:search" content="A playable FM-1 synthesizer in the browser running Pop-up Panic, a silly groovebox where every pop-up window on a pixel desktop is part of the tune. Pop-ups open by themselves, a volcano erupts and the screen crashes to blue if there are too many. You can edit each pop-up's words, tune and sound, and keep them with a save code.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<!--HEAD-->
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&amp;family=Silkscreen&amp;display=swap">
 <style>
 /* one look in light and dark: the desktop's navy on warning yellow */
@@ -24,9 +25,11 @@ button, input { font: inherit; }
 <style>
 header { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 32px; }
 header p { flex: 1 1 340px; font-size: 19px; }
+nav { display: flex; flex-wrap: wrap; gap: 10px; } nav a { display: flex; align-items: center; min-height: 48px; padding: 0 20px; border: 3px solid var(--ink); border-radius: 8px; color: var(--ink); font-weight: 700; text-decoration: none; } nav a:first-child { background: var(--ink); color: #fff; } nav a:hover { text-decoration: underline; }
 .stage { padding-top: 0; }
+#fm .start button { background: var(--bg); color: #000; border: 0; border-radius: 10px; font-size: 28px; padding: 18px 34px; } #fm .start button:hover { filter: none; background: #fff; }
 </style>
-<header class="band"><h1>Pop-up Panic</h1><p>Every pop-up is part of the tune, and they open by themselves. Close them, or let them pile up until it crashes.</p></header>
+<header class="band"><h1>Pop-up Panic</h1><p>Every pop-up is part of the tune, and they open by themselves. Close them, or let them pile up until it crashes.</p><!--NAV--></header>
 <main>
 <section class="band stage" aria-label="The FM-1"><div id="fm"></div></section>
 <style>
@@ -48,7 +51,7 @@ dl { display: grid; grid-template-columns: 124px minmax(0, 1fr); gap: 8px 16px; 
 <div><h2>Editing</h2><dl id="edit"></dl></div>
 <div><h2>On a computer</h2><dl id="comp"></dl></div>
 </section>
-<footer class="band"><p>A test version in the browser, not on a real FM-1 yet. Nothing here is a real virus: it is a music toy. GPL-3.0. The drawing of the FM-1 is by Theo Dainis, after Felucca's by Leo Kuroshita.</p></footer>
+<footer class="band"><p>A music toy: nothing here is a real virus. GPL-3.0. The drawing of the FM-1 is by Theo Dainis, after Felucca's by Leo Kuroshita.</p></footer>
 </main>
 <script id="wasm" type="text/plain">@@WASM@@</script>
 <script type="module">

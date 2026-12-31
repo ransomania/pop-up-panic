@@ -3,6 +3,8 @@
 A silly groovebox for the M-VAVE FM-1. Every pop-up window is part of the tune, and they open by themselves. Close
 them, or let them pile up until the whole thing crashes, on the beat, and turns itself off and on again.
 
+**[Play it in your browser](https://ransomania.github.io/pop-up-panic/)** · **[Install it on an FM-1](https://ransomania.github.io/pop-up-panic/install/)**
+
 It is a music toy. It contains no virus and does nothing to your computer.
 
 **State:** runs in the browser, and there is a test build for the FM-1, not yet tried on a real one. It saves nothing.
@@ -27,8 +29,9 @@ It is a music toy. It contains no virus and does nothing to your computer.
 ## On the FM-1
 
 `app/` puts the same `src/` on the FM-1, on [Tessera](https://github.com/Rastapopolix/tessera)'s platform at a fixed commit.
-Each push builds it: on GitHub, **Actions**, the newest run, **pop-up-panic** at the foot. In that zip,
-`install-pop-up-panic.html` holds the build and installs it over USB, in Chrome or Edge.
+What is on `main` is on [the site](https://ransomania.github.io/pop-up-panic/install/), to install from Chrome or Edge.
+**A push to `main` goes live**, so work on a branch. Each branch's build is under **Actions**, the newest run, **pop-up-panic** at
+the foot: in that zip, `install-pop-up-panic.html` holds the build and installs it.
 
 - Identity FM-1_767 (P-O-P on a phone's keys), USB 0x0D01.
 - It writes nothing to the flash but an update. `tests/app_test.c` checks that.
