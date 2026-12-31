@@ -5,7 +5,7 @@ them, or let them pile up until the whole thing crashes, on the beat, and turns 
 
 It is a music toy. It contains no virus and does nothing to your computer.
 
-**State:** runs in the browser. There is no build for a real FM-1 yet.
+**State:** runs in the browser, and there is a test build for the FM-1, not yet tried on a real one. It saves nothing.
 
 ## What is here
 
@@ -15,7 +15,8 @@ It is a music toy. It contains no virus and does nothing to your computer.
 | `src/synth.c` | The 16 sounds |
 | `src/ui.c`, `src/font.h` | The FM-1's keys, knobs and screen, and the lettering |
 | `src/web.c`, `web/` | The browser's side: the same `src/` as WebAssembly, in a drawing of the FM-1 |
-| `tests/` | The instrument alone, then the page in a real browser |
+| `app/` | The FM-1's side |
+| `tests/` | The instrument alone, the whole firmware on a PC, the page in a real browser |
 
 `src/` is portable C11: no maths library, no `malloc`, no 64-bit division, so it can go on the FM-1's chip.
 
@@ -23,15 +24,21 @@ It is a music toy. It contains no virus and does nothing to your computer.
     ./build.sh                    # the simulator: build/site/index.html
     python3 tests/page_test.py    # the simulator in a browser (needs Playwright)
 
-## Before it goes on an FM-1
+## On the FM-1
 
-- `app/`: the FM-1's side. The sound runs in an interrupt there, so the panel must ask it for changes through a queue.
-- Its own firmware identity and USB number. FM-1_767 (P-O-P) looked free on 31 December 2026; check again.
-- Measure the sound engine: up to 24 voices, on one core.
-- Saving. The FM-1's save space is shared with other firmwares, so ask before replacing what is there.
+`app/` puts the same `src/` on the FM-1, on [Tessera](https://github.com/Rastapopolix/tessera)'s platform at a fixed commit.
+Each push builds it: on GitHub, **Actions**, the newest run, **pop-up-panic** at the foot. In that zip,
+`install-pop-up-panic.html` holds the build and installs it over USB, in Chrome or Edge.
+
+- Identity FM-1_767 (P-O-P on a phone's keys), USB 0x0D01.
+- It writes nothing to the flash but an update. `tests/app_test.c` checks that.
+- OCT- and OCT+ held for five seconds: update mode. OCT- held alone while switching on: the way back if it won't start.
+- GLO shows the build's number and how busy the sound is.
+- `./firmware.sh` builds it on a Linux PC with JieLi's toolchain.
 
 ## Licence and credits
 
 GPL-3.0-only (`LICENSE`). The drawing of the FM-1 (`web/shell.js`) is by Theo Dainis, after Felucca's page by Leo
-Kuroshita. The page uses the fonts Silkscreen, Atkinson Hyperlegible and DotGothic16 (SIL OFL) from Google Fonts.
+Kuroshita. The FM-1's side runs on Tessera's platform (Theo Dainis), which grew from Melodee by Kerem Kilic (keremimo) and
+Felucca by Leo Kuroshita (Hügelton Instruments); the installer (`web/fm1ota.js`, `web/fm1pkg.js`) is theirs too. The page uses the fonts Silkscreen, Atkinson Hyperlegible and DotGothic16 (SIL OFL) from Google Fonts.
 M-VAVE has no part in this project.

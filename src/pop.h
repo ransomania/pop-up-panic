@@ -4,8 +4,12 @@
 #ifndef POP_H
 #define POP_H
 #include <stdint.h>
+#ifndef POP_POOL
+#define POP_POOL                                                /* on the FM-1: the big memory, for what is not needed at once */
+#define POP_HOT                                                 /* and in RAM: what runs for every sample */
+#endif
 #define NPOP 16
-#define NSTEP 16
+#define STEPS 16
 #define NNOTE 10
 #define REST 255
 #define LETTERS 9
@@ -15,7 +19,7 @@ enum { PH_PLAY, PH_CRASH, PH_BOOT };
 /* one pop-up. FIXED: 51 bytes, the web page reads and writes it */
 typedef struct {
     char w[3][LETTERS + 1];                                     /* its title and two lines */
-    uint8_t p[NSTEP];                                           /* the note on each step, or REST */
+    uint8_t p[STEPS];                                           /* the note on each step, or REST */
     uint8_t v; int8_t o; uint8_t l, n; int8_t b;                /* whose sound; octave; loudness; length; bend */
 } pop_t;
 _Static_assert(sizeof(pop_t) == 51, "the page knows this layout");
@@ -56,5 +60,7 @@ void ui_key(int k, int down);
 void ui_btn(int b, int down);
 void ui_turn(int role, int n);
 void ui_draw(uint32_t ms);
+extern const char *ui_build, *ui_saves;                         /* the host's: which build this is, and what SAVE says */
+extern uint8_t ui_cpu;                                          /* how busy the sound is, in a hundred */
 void ui_loaded(void);                                           /* P was replaced from outside */
 #endif
