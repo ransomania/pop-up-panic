@@ -94,10 +94,10 @@ static void desk(void)
 }
 static void blue(void)
 {
-    char b[20] = ""; const char *who = S.nopen ? P[S.open[S.nopen - 1]].w[0] : "NOBODY";
+    char b[24] = ""; const char *who = S.nopen ? P[S.open[S.nopen - 1]].w[0] : "NOBODY";
     rect(0, 0, SCR, SCR, BLUE); rect(6, 6, 108, 20, WHITE); text_(24, 9, "PANIC!", BLUE, 2);
     num(b, S.nopen); cat(b, S.nopen == 1 ? " POP-UP" : " POP-UPS"); text(6, 34, b, WHITE); text(6, 43, "HAVE EATEN YOUR", WHITE); text(6, 52, "COMPUTER.", WHITE);
-    text(6, 67, "WE BLAME:", WHITE); text_(6, 78, who[0] ? who : "NO NAME", YELLOW, len_(who) > 9 ? 1 : 2); text(6, 105, "ERROR: OOPS", WHITE);
+    text(6, 67, "WE BLAME:", WHITE); text_(6, 78, who[0] ? who : "NO NAME", YELLOW, len_(who) > 9 ? 1 : 2); b[0] = 0; cat(b, "ERROR: "); cat(b, ERROR_[S.error % NERROR]); text(6, 105, b, WHITE);
 }
 static void boot(void)
 {

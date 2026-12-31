@@ -134,3 +134,5 @@
 #define voice_t pop_voice_t
 #define wallpaper pop_wallpaper
 #define window pop_window
+#define ERROR_ pop_ERROR_
+#define crash_ pop_crash_

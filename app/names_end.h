@@ -134,3 +134,5 @@
 #undef voice_t
 #undef wallpaper
 #undef window
+#undef ERROR_
+#undef crash_

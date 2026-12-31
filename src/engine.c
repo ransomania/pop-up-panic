@@ -8,6 +8,8 @@ enum { C_NAVY = 16, C_RED, C_GREEN, C_BROWN };
 const uint8_t COLOUR[NPOP] = {C_NAVY, C_NAVY, C_NAVY, C_RED, C_RED, C_BROWN, C_GREEN, C_GREEN, C_GREEN, C_GREEN, C_BROWN, C_BROWN, C_BROWN, C_BROWN, C_GREEN, C_RED};
 const char *const VOICE[NPOP] = {"THUMPING KICK", "TICKY HI-HAT", "CLAP", "ROLLING BASS", "JUMPY BASS", "MEOW", "DREAMY CHORD", "FAST SPARKLES",
     "MAIN TUNE", "LITTLE BELL", "STUCK BEEP", "SAD DROOP", "LASER ZAP", "FROG CROAKS", "QUESTION", "MONSTER WOBBLE"};
+/* hexadecimal, as a real one is: 0 to 9 and A to F only. Read them as words */
+const char *const ERROR_[NERROR] = {"0XDEADBEEF", "0XBADF00D", "0XC0FFEE", "0XFEEDCA7", "0XFA7CA7", "0XBADD06", "0X0DDBA11", "0XB16FACE"};
 #define POP(i, t, a, b, ...) {{t, a, b}, {__VA_ARGS__}, i, 0, 7, 5, 0}
 const pop_t FACTORY[NPOP] = {
     POP(0, "FREE CAKE", "CLICK", "NOW!!", 0,_,_,_, 0,_,_,_, 0,_,_,_, 0,_,_,_),
@@ -30,6 +32,7 @@ const pop_t FACTORY[NPOP] = {
 #undef _
 static float SRe = 44100.f, left_; static uint32_t rnd = 1; static uint8_t pos;
 
+static void crash_(void);
 uint32_t eng_random(uint32_t below) { rnd ^= rnd << 13; rnd ^= rnd >> 17; rnd ^= rnd << 5; return (rnd >> 8) % below; }
 int eng_is_open(int i) { int k; for (k = 0; k < S.nopen; k++) if (S.open[k] == i) return 1; return 0; }
 void eng_set(int i, int open)
@@ -48,11 +51,16 @@ void eng_boot(float rate, uint32_t seed)
     pos = 0; left_ = 0;
 }
 void eng_play(int on) { S.on = on != 0; pos = 0; left_ = 0; S.started = 0; S.step = 0; S.phase = PH_PLAY; S.danger = 0; }
-void eng_crash(void) { if (S.phase != PH_PLAY || S.editing) return; if (!S.on) { S.on = 1; left_ = 0; } syn_boom(); S.phase = PH_CRASH; S.wait = 2; S.danger = 0; pos = 1; S.started = 1; left_ += 15.f / (float)S.bpm * SRe; }
+void eng_crash(void) { if (S.phase != PH_PLAY || S.editing) return; if (!S.on) { S.on = 1; left_ = 0; } crash_(); pos = 1; S.started = 1; left_ += 15.f / (float)S.bpm * SRe; }
 
+static void crash_(void)                                        /* never the same code twice running */
+{
+    S.error = (uint8_t)((S.error + 1 + eng_random(NERROR - 1)) % NERROR);
+    syn_boom(); S.phase = PH_CRASH; S.wait = 2; S.danger = 0;
+}
 static void bar(void)                                           /* at each bar's first step: does another one open? */
 {
-    if (S.danger) { if (--S.danger == 0) { S.danger = 0; syn_boom(); S.phase = PH_CRASH; S.wait = 2; return; } }
+    if (S.danger) { if (--S.danger == 0) { crash_(); return; } }
     if (S.nopen < NPOP && eng_random(10) < S.pushy) {
         int k = (int)eng_random((uint32_t)(NPOP - S.nopen)), i;
         for (i = 0; i < NPOP; i++) if (!eng_is_open(i) && k-- == 0) { eng_set(i, 1); S.fresh = 1; break; }
