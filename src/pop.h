@@ -29,12 +29,15 @@ typedef struct {
     int8_t wait;
     uint8_t open[NPOP], nopen;                                  /* in the order they opened: the last is on top */
     uint8_t editing, solo, edit;
+    uint8_t error;                                              /* which code this crash has */
     uint8_t fresh;                                              /* a pop-up opened by itself: the screen says POP! */
 } state_t;
 extern pop_t P[NPOP];
 extern const pop_t FACTORY[NPOP];
 extern const uint8_t COLOUR[NPOP];
 extern const char *const VOICE[NPOP];
+#define NERROR 8
+extern const char *const ERROR_[NERROR];                        /* the blue screen's codes: at most 12 letters */
 extern state_t S;
 /* engine.c */
 void eng_boot(float rate, uint32_t seed);

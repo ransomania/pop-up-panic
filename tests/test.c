@@ -18,8 +18,9 @@ static void tap(int k) { ui_key(k, 1); ui_key(k, 0); }
 int main(void)
 {
     eng_boot(44100, 7); ui_boot(); shot("start");
-    int crashes = 0, was = 0, boots = 0; ui_btn(B_PLAY, 1);
-    for (int i = 0; i < 86 * 240; i++) { run(1); if (S.phase != was) { was = S.phase; if (was == PH_CRASH) { crashes++; if (crashes == 1) shot("crash"); } if (was == PH_BOOT) { boots++; run(60); if (boots == 1) shot("boot"); } } if (S.danger == 2 && !crashes) shot("danger"); sane(); }
+    for (int i = 0; i < NERROR; i++) { OK(strlen(ERROR_[i]) <= 12); OK(!strncmp(ERROR_[i], "0X", 2) && strspn(ERROR_[i] + 2, "0123456789ABCDEF") == strlen(ERROR_[i]) - 2); }   /* real hex */
+    int crashes = 0, was = 0, boots = 0, code = -1; ui_btn(B_PLAY, 1);
+    for (int i = 0; i < 86 * 240; i++) { run(1); if (S.phase != was) { was = S.phase; if (was == PH_CRASH) { crashes++; OK(S.error != code); code = S.error; if (crashes == 1) shot("crash"); } if (was == PH_BOOT) { boots++; run(60); if (boots == 1) shot("boot"); } } if (S.danger == 2 && !crashes) shot("danger"); sane(); }
     printf("four minutes: %d crashes, %d reboots, peak %.2f, level %.3f\n", crashes, boots, peak, sum / ns); OK(crashes >= 3 && boots >= crashes - 1);
     /* polite: nothing opens */
     eng_boot(44100, 7); ui_boot(); ui_turn(K_1, -20); eng_play(1); run(86 * 20); OK(S.nopen == 3); ui_btn(B_HOME, 1); run(200); OK(S.nopen == 0); shot("empty");
