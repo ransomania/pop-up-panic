@@ -125,7 +125,7 @@ static void boot(void)                                          /* starting up: 
     big_(60, 36, "POP-UP", WHITE); big_(60, 52, "PANIC!", YELLOW); mid(60, 70, "CAKE EDITION", WHITE);
     for (i = 0; i < 8; i++) { int cx = 15 + i * 13; if (S.boot > i * 4) continue;   /* eaten as its chord plays */
         rect(cx, 95, 8, 7, 7); rect(cx, 95, 8, 2, 4); rect(cx, 98, 8, 1, 17); rect(cx + 3, 92, 2, 3, 17); }
-    for (j = 0; j < 10; j++) for (i = 0; i < 14; i++) if (CATS[j] >> (13 - i) & 1) rect(x + i, y + j, 1, 1, WHITE);
+    for (j = 0; j < 10; j++) for (i = 0; i < 14; i++) if (CATS[j] >> i & 1) rect(x + i, y + j, 1, 1, WHITE);   /* facing the cakes */
     mid(60, 107, "STARTING UP...", SMOKE);
 }
 static void egg(void)                                           /* twenty cakes, one cat, one mouthful */
