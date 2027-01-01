@@ -246,6 +246,7 @@ void ui_boot(void) { page = at = note = line = place = held = touched = asking =
 void ui_key(int k, int down)
 {
     int i, w = -1, b = -1;
+    if (S.cold) { if (down) eng_play(0); return; }
     if (asking) { if (down) { asking = 0; tell("NOT SAVED", ""); } return; }
     for (i = 0; i < 16; i++) if (WHITEK[i] == k) w = i;
     for (i = 0; i < 11; i++) if (BLACKK[i] == k) b = i;
@@ -270,6 +271,7 @@ void ui_btn(int b, int down)
     static uint8_t held_;                                       /* how many of three buttons are down, in their order */
     static const uint8_t THREE[3] = {B_FX, B_HOME, B_GLO};
     pop_t *p; int i, n;
+    if (S.cold) { if (down) eng_play(0); return; }              /* (and that is all this press does) */
     if (S.phase == PH_DEAD && !asking) {                        /* no way out but the switch: off and on, as it says */
         if (down && b == THREE[held_]) { if (++held_ == 3) { held_ = 0; eng_egg(); return; } } else held_ = down && b == THREE[0];
         if (down && !S.egg) syn_buzz();

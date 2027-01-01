@@ -15,7 +15,7 @@
 #define LETTERS 9
 enum { B_FX, B_SEL, B_ENV, B_LFO, B_EDIT, B_GLO, B_HOME, B_SAVE, B_ARP, B_SEQ, B_PLAY, B_REC, B_OCTD, B_OCTU, B_COUNT };
 enum { K_SELECT, K_ALGO, K_PRESETS, K_1, K_2, K_3, K_4, K_COUNT };
-enum { PH_PLAY, PH_CRASH, PH_BOOT, PH_DEAD };                   /* dead: the message, until PLAY or the power */
+enum { PH_PLAY, PH_CRASH, PH_BOOT, PH_DEAD };                   /* dead: the message, until the power */
 #define TRIES 10                                                /* a crash takes so many wrong keys; right ones are free */
 /* one pop-up. FIXED: 51 bytes, the web page reads and writes it */
 typedef struct {
@@ -32,6 +32,7 @@ typedef struct {
     uint8_t editing, solo, edit;
     uint8_t error;                                              /* which code this crash has */
     uint8_t code, want[4], got;                                 /* a crash: its key code, the four white keys that unlock it, how many are done */
+    uint8_t cold;                                               /* starting up because it was switched on, not after a crash */
     uint16_t egg;                                               /* a secret: its clock in ms, 0 when it isn't there */
     uint8_t wrong;                                              /* wrong keys in this crash */
     uint8_t fresh;                                              /* a pop-up opened by itself: the screen says POP! */
@@ -49,6 +50,7 @@ extern state_t S;
 void eng_boot(float rate, uint32_t seed);
 void eng_run(float *l, float *r, uint32_t n);
 void eng_play(int on);
+void eng_start(void);                                           /* switched on: the start-up scene, then the desktop, waiting for PLAY. Anything pressed skips it */
 void eng_crash(void);
 #define EGG_MS 7086u                                            /* five seconds: its clock runs fast until the smile */
 void eng_egg(void);

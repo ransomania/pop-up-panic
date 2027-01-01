@@ -84,7 +84,7 @@ const names = { btn: [], knob: [], key: {} };
 const label = (ed) => { const n = ed ? EDITN : PLAYN; n.btn.forEach((s, i) => { names.btn[i] = s; }); n.knob.forEach((s, i) => { names.knob[i] = s; }); WHITE.forEach((k, i) => { names.key[k] = (ed ? "STEP " : "POP-UP ") + (i + 1); }); BLACK.forEach((k, i) => { names.key[k] = i < 10 ? "NOTE " + (i + 1) : "HEAR IT"; }); };
 label(0);
 let x, ac, gain, vol = .5, heard = 0, wake = () => {};
-const fm = fm1($("fm"), { screen: "The FM-1's screen: a pixel desktop with pop-up windows", hint: "Press SWITCH ON, then PLAY", names, start: () => wake(),
+const fm = fm1($("fm"), { screen: "The FM-1's screen: a pixel desktop with pop-up windows", hint: "Press SWITCH ON, then PLAY", names, start: () => { x.start(); wake(); },
   button: (b, d) => { wake(); x.btn(b, d); }, key: (k, d) => { wake(); x.key(k, d); }, turn: (r, n) => { wake(); x.turn(r, n); }, master: (v) => { vol = v * v; if (gain) gain.gain.value = vol; } });
 
 /* the pop-ups as a save code: the same one as the first version's page */
@@ -141,7 +141,7 @@ WebAssembly.instantiate(bin, {}).then(({ instance }) => {
     if (ac && ac.state !== "running") ac.resume().catch(() => {});
   };
   /* the FM-1's switch: everything starts again, and the pop-ups come back from what the page keeps */
-  $("power").addEventListener("click", () => { $("power").blur(); if (!fm.isOn()) return; const s = pack(); x.power(seed()); unpack(s); fm.canvas.style.visibility = "hidden"; setTimeout(() => { fm.canvas.style.visibility = ""; }, 600); });
+  $("power").addEventListener("click", () => { $("power").blur(); if (!fm.isOn()) return; const s = pack(); x.power(seed()); unpack(s); x.start(); fm.canvas.style.visibility = "hidden"; setTimeout(() => { fm.canvas.style.visibility = ""; }, 600); });
   const W = "asdfghjkzxcvbnm,", B = "1234567890", BT = { " ": 10, Enter: 4, Backspace: 0 }, down = {};
   addEventListener("keydown", (e) => {
     if (e.metaKey || e.ctrlKey || e.altKey || !fm.isOn() || e.target.closest?.("input, .keep button, .power button, a")) return;

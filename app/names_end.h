@@ -177,3 +177,4 @@
 #undef NNOPE
 #undef syn_buzz
 #undef ui_quiet
+#undef eng_start

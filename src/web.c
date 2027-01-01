@@ -11,6 +11,7 @@ X(power) void power(uint32_t seed);
 X(rate) void rate(float r, uint32_t seed);
 void rate(float r, uint32_t seed) { hz = r; static pop_t keep[NPOP]; state_t s = S; int i; for (i = 0; i < NPOP; i++) keep[i] = P[i]; eng_boot(r, seed); S = s; for (i = 0; i < NPOP; i++) P[i] = keep[i]; }
 void power(uint32_t seed) { boot(hz, seed); }                   /* off and on */
+X(start) void start(void) { eng_start(); }
 X(render) void render(uint32_t n) { eng_run(L, R, n > 4096 ? 4096 : n); }
 X(key) void key(int k, int d) { ui_key(k, d); }
 X(btn) void btn(int b, int d) { ui_btn(b, d); }

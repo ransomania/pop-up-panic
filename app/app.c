@@ -109,7 +109,7 @@ static uint32_t pop_master = 1024u;
 static void app_boot_settings(void) { ux.bg = 0; ux.theme = ux.text = ux.ink = 0xFFFFu; }
 static void app_boot_clock(uint32_t mhz) { (void)mhz; }
 static void app_boot_splash(void) { lcd_fill(0, 0, 240, 240, 0); }
-static void app_boot_state(void) { eng_boot(44100.0f, fm1_ticks() * 2654435761u); ui_boot(); ui_build = POP_BUILD; pop_load(); }
+static void app_boot_state(void) { eng_boot(44100.0f, fm1_ticks() * 2654435761u); ui_boot(); ui_build = POP_BUILD; pop_load(); pop_eng_start(); }
 static void app_boot_cores(void) {}
 static void app_boot_start(void) {}
 static void app_boot_shown(void) {}
