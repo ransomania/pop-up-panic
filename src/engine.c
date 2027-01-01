@@ -84,11 +84,10 @@ static void tick(void)
 {
     int step = pos, k; float wild; pos = (uint8_t)((pos + 1) & 15);
     if (S.phase != PH_PLAY) {
-        static const float UP[8] = {261.6f, 392.f, 329.6f, 440.f, 349.2f, 523.3f, 392.f, 1046.5f};   /* the start-up tune */
         if (S.phase == PH_CRASH) { if ((step & 3) == 0) { syn_blip(110, 0.04f, 0.05f); S.boot++; } return; }   /* locked until the four keys are pressed, or PLAY stops it */
         if (step == 0) S.wait--;
         if (S.wait <= 0) { S.phase = PH_PLAY; S.nopen = 1; S.open[0] = 0; S.started = 0; S.fresh = 2; }
-        else { if ((step & 3) == 0) syn_chime(UP[(S.boot >> 2) & 7]); S.boot++; return; }
+        else { if ((step & 3) == 0) syn_cake((S.boot >> 2) + 1); S.boot++; return; }
     }
     if (S.editing) {                                            /* nothing opens or crashes while one is being edited */
         S.step = (uint8_t)step; S.danger = 0; S.started = 0;
