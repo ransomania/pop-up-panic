@@ -70,7 +70,7 @@ int eng_unlock(int key)
     S.presses++;
     if (key != S.want[S.got]) { S.got = 0; syn_blip(70, 0.35f, 0.25f); syn_blip(74, 0.35f, 0.25f); }
     else { syn_chime(UP[S.got]); S.got++; }
-    if (S.got < 4) { if (S.presses >= PRESSES) { S.phase = PH_DEAD; syn_boom(); } return S.got != 0; }
+    if (S.got < 4) { if (S.presses >= PRESSES) { S.phase = PH_DEAD; S.boot = 0; pos = 0; } return S.got != 0; }
     S.phase = PH_BOOT; S.wait = 3; S.boot = 0; pos = 0;         /* two bars of starting up, then there is the cake */
     return 2;
 }
@@ -85,7 +85,7 @@ static void bar(void)                                           /* at each bar's
 static void tick(void)
 {
     int step = pos, k; float wild; pos = (uint8_t)((pos + 1) & 15);
-    if (S.phase == PH_DEAD) return;
+    if (S.phase == PH_DEAD) { if ((step & 3) == 0 && S.boot < 10) { if (S.boot != 8) syn_alarm(S.boot < 8 ? S.boot : 8); S.boot++; } return; }   /* (a beat's rest before the cat) */
     if (S.phase != PH_PLAY) {
         if (S.phase == PH_CRASH) { if ((step & 3) == 0) { syn_blip(110, 0.04f, 0.05f); S.boot++; } return; }   /* locked until the four keys are pressed, or PLAY stops it */
         if (step == 0) S.wait--;
