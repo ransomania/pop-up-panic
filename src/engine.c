@@ -107,6 +107,11 @@ static void tick(void)
         if (step == 0) S.wait--;
         if (S.wait <= 0 && S.cold) { eng_play(0); return; }
         if (S.wait <= 0) { S.phase = PH_PLAY; S.nopen = 1; S.open[0] = 0; S.started = 0; S.fresh = 2; }
+        else if (S.cold) {                                      /* one, two, and the big one */
+            if (S.boot == HELLO1) syn_chime(392.f); else if (S.boot == HELLO2) syn_chime(523.25f);
+            else if (S.boot == HELLO3) { syn_chime(523.25f); syn_chime(659.26f); syn_chime(783.99f); syn_chime(1046.5f); }
+            S.boot++; return;
+        }
         else { if ((step & 3) == 0) syn_cake((S.boot >> 2) + 1); S.boot++; return; }
     }
     if (S.editing) {                                            /* nothing opens or crashes while one is being edited */

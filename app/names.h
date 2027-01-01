@@ -169,3 +169,5 @@
 #define syn_buzz pop_syn_buzz
 #define ui_quiet pop_ui_quiet
 #define eng_start pop_eng_start
+#define hello pop_hello
+#define sheet pop_sheet

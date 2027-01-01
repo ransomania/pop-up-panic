@@ -32,6 +32,9 @@ typedef struct {
     uint8_t editing, solo, edit;
     uint8_t error;                                              /* which code this crash has */
     uint8_t code, want[4], got;                                 /* a crash: its key code, the four white keys that unlock it, how many are done */
+#define HELLO1 3u                                                /* the steps of the start-up scene at which its three pop-ups open */
+#define HELLO2 9u
+#define HELLO3 15u
     uint8_t cold;                                               /* starting up because it was switched on, not after a crash */
     uint16_t egg;                                               /* a secret: its clock in ms, 0 when it isn't there */
     uint8_t wrong;                                              /* wrong keys in this crash */
