@@ -55,6 +55,7 @@ uint32_t eng_random(uint32_t below);
 /* synth.c */
 void syn_boot(float rate);
 void syn_note(const pop_t *p, int note, float wild);
+void syn_cake(int cakes);                                       /* the start-up tune: the chord after so many cakes, 1 to 8 */
 void syn_boom(void);
 void syn_blip(float hz, float s, float vol);
 void syn_chime(float hz);                                       /* a bell, as loud as the tune */

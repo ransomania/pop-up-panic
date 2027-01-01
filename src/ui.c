@@ -114,12 +114,13 @@ static void blue(void)                                          /* the crash: a 
 }
 static void boot(void)                                          /* starting up: a cat eats its way along eight cakes */
 {
-    int i, j, x = 2 + S.boot * 3, y = 92 - (S.boot & 1), blink = (S.boot & 15) == 7;
+    int i, j, x = 6 + S.boot * 13 / 4, y = 92 - (S.boot & 1), blink = (S.boot & 15) == 7;
     rect(0, 0, SCR, SCR, 2); rect(0, 102, SCR, 18, 1);
     rect(44, 7, 34, 27, 1); rect(42, 5, 34, 27, NAVY); rect(43, 6, 32, 25, PAPER); rect(43, 6, 32, 6, 17); rect(69, 6, 6, 6, YELLOW);   /* our logo: a happy pop-up */
     rect(51, 16, 3, blink ? 1 : 4, NAVY); rect(64, 16, 3, blink ? 1 : 4, NAVY); rect(51, 24, 2, 2, NAVY); rect(53, 26, 12, 2, NAVY); rect(65, 24, 2, 2, NAVY);
     big_(60, 36, "POP-UP", WHITE); big_(60, 52, "PANIC!", YELLOW); mid(60, 70, "CAKE EDITION", WHITE);
-    for (i = 0; i < 8; i++) { int cx = 15 + i * 13; if (cx < x + 9) continue; rect(cx, 95, 8, 7, 7); rect(cx, 95, 8, 2, 4); rect(cx, 98, 8, 1, 17); rect(cx + 3, 92, 2, 3, 17); }
+    for (i = 0; i < 8; i++) { int cx = 15 + i * 13; if (S.boot > i * 4) continue;   /* eaten as its chord plays */
+        rect(cx, 95, 8, 7, 7); rect(cx, 95, 8, 2, 4); rect(cx, 98, 8, 1, 17); rect(cx + 3, 92, 2, 3, 17); }
     for (j = 0; j < 10; j++) for (i = 0; i < 14; i++) if (CATS[j] >> (13 - i) & 1) rect(x + i, y + j, 1, 1, WHITE);
     mid(60, 107, "STARTING UP...", SMOKE);
 }

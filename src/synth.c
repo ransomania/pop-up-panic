@@ -92,6 +92,16 @@ void syn_blip(float hz, float s, float vol) { tone(0, hz, s, SQUARE, vol, 0, 0, 
 
 void syn_chime(float hz) { tone(0, hz, 0.9f, TRI, 0.4f, 0, 0, 0); tone(0, hz * 2, 0.6f, SINE, 0.18f, 0, 0, 0); tone(0, hz / 2, 0.7f, TRI, 0.16f, 0, 0, 0); }
 
+void syn_cake(int cakes)                                        /* each cake adds a cat on top, and they all meow at once */
+{
+    /* C3 G3 C4 E4 Bb4 D5 F5 Bb5 */
+    static const float NOTE[8] = {130.81f, 196.00f, 261.63f, 329.63f, 466.16f, 587.33f, 698.46f, 932.33f};
+    int i; for (i = 0; i < cakes && i < 8; i++) {               /* me: up to the note. ow: from it, sinking */
+        const float v = i < 2 ? 0.3f : 0.24f, f = NOTE[i];
+        tone(0, f * 0.6f, 0.11f, TRI, v, f, 0, 0); tone(0.1f, f, cakes == 8 ? 2.2f : 0.8f, TRI, v, f * 0.62f, 0, 0);
+    }
+}
+
 POP_HOT void syn_run(float *out, uint32_t n)
 {
     uint32_t i; int k;

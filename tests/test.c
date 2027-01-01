@@ -23,6 +23,13 @@ int main(void)
     int crashes = 0, was = 0, boots = 0, code = -1;   /* (each crash is unlocked by hand) */ ui_btn(B_PLAY, 1);
     for (int i = 0; i < 86 * 240; i++) { run(1); if (S.phase != was) { was = S.phase; if (was == PH_CRASH) { crashes++; OK(S.error != code); code = S.error; if (crashes == 1) shot("crash"); } if (was == PH_CRASH) { run(300); OK(S.phase == PH_CRASH); for (int k = 0; k < 4; k++) tap(W[S.want[k]]); was = S.phase; } if (was == PH_BOOT) { boots++; run(150); if (boots == 1) shot("boot"); } } if (S.danger == 2 && !crashes) shot("danger"); sane(); }
     printf("four minutes: %d crashes, %d reboots, peak %.2f, level %.3f\n", crashes, boots, peak, sum / ns); OK(crashes >= 3 && boots >= crashes - 1);
+    /* the start-up tune: each cake's new note is in its chord, and was not in the one before. The level of one pitch, by Goertzel's sum */
+    { static const double HZ[8] = {130.81, 196.00, 261.63, 329.63, 466.16, 587.33, 698.46, 932.33}; double had[8] = {0};
+      for (int c = 1; c <= 8; c++) {
+          static float buf[2048]; syn_boot(44100); eng_play(0); syn_cake(c);
+          for (int i = 0; i < 8; i++) eng_run(buf, R, 512); for (int i = 0; i < 4; i++) eng_run(buf + i * 512, R, 512);   /* (from where each ow starts) */
+          double lv[8]; for (int n = 0; n < 8; n++) { double k = 2 * __builtin_cos(2 * 3.14159265358979 * HZ[n] / 44100), a = 0, b = 0; for (int i = 0; i < 2048; i++) { double t = buf[i] * (0.5 - 0.5 * __builtin_cos(2 * 3.14159265358979 * i / 2047)) + k * a - b; b = a; a = t; } lv[n] = __builtin_sqrt(a * a + b * b - k * a * b) / 2048; }
+          OK(lv[c - 1] > 0.004); if (c > 1) OK(lv[c - 1] > 1.8 * had[c - 1]);   /* (a low cat has overtones up there) */ for (int n = 0; n < 8; n++) had[n] = lv[n]; } }
     /* the key code: the right four keys unlock it, a wrong one starts them again, and left alone it stays locked */
     for (int i = 0; i < NCODE; i++) for (int j = 0; j < 2; j++) OK(strlen(CODE[i][j]) <= 19);
     eng_boot(44100, 7); ui_boot(); ui_btn(B_REC, 1); OK(S.phase == PH_CRASH); run(20);
