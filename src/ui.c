@@ -22,7 +22,7 @@ static char *cat(char *d, const char *s) { while (*d) d++; while (*s) *d++ = *s+
 static char *num(char *d, int v) { char b[8]; int n = 0; while (*d) d++; if (v < 0) { *d++ = '-'; v = -v; } do b[n++] = (char)('0' + v % 10); while ((v /= 10)); while (n) *d++ = b[--n]; *d = 0; return d; }
 static void tell(const char *a, const char *b) { say[0] = 0; cat(cat(say, a), b); say_ms = now_ + 1400; }
 static void tell_n(const char *a, int v) { say[0] = 0; cat(say, a); num(say, v); say_ms = now_ + 1400; }
-static int glyph(char c) { int i; for (i = 0; CHARS[i]; i++) if (CHARS[i] == c) return i; return 0; }
+static int glyph(char c) { int i; for (i = 0; CHARS[i]; i++) if (CHARS[i] == c) return i; for (i = 0; MORE[i]; i++) if (MORE[i] == c) return (int)sizeof(CHARS) - 1 + i; return 0; }
 
 /* ---- dots ---- */
 static void rect(int x, int y, int w, int h, int c)
@@ -92,12 +92,16 @@ static void desk(void)
     else if (S.danger) { b[0] = 0; cat(b, "CRASH IN "); num(b, S.danger); cat(b, S.danger == 1 ? " BAR" : " BARS"); foot(b, FOOTRED, WHITE); }
     else foot(!S.on ? "PRESS PLAY" : S.nopen ? "" : "SO QUIET...", NAVY, YELLOW);
 }
-static void blue(void)
+static void blue(void)                                          /* the crash: a key code, and the four keys that undo it */
 {
-    char b[24] = ""; const char *who = S.nopen ? P[S.open[S.nopen - 1]].w[0] : "NOBODY";
-    rect(0, 0, SCR, SCR, BLUE); rect(6, 6, 108, 20, WHITE); text_(24, 9, "PANIC!", BLUE, 2);
-    num(b, S.nopen); cat(b, S.nopen == 1 ? " POP-UP" : " POP-UPS"); text(6, 34, b, WHITE); text(6, 43, "HAVE EATEN YOUR", WHITE); text(6, 52, "COMPUTER.", WHITE);
-    text(6, 67, "WE BLAME:", WHITE); text_(6, 78, who[0] ? who : "NO NAME", YELLOW, len_(who) > 9 ? 1 : 2); b[0] = 0; cat(b, "ERROR: "); cat(b, ERROR_[S.error % NERROR]); text(6, 105, b, WHITE);
+    char b[24] = ""; int i;
+    rect(0, 0, SCR, SCR, BLUE); rect(6, 3, 108, 18, WHITE); text_(24, 5, "PANIC!", BLUE, 2);
+    num(b, S.nopen); cat(b, S.nopen == 1 ? " POP-UP LOCKED" : " POP-UPS LOCKED"); text(3, 26, b, WHITE); text(3, 35, "YOUR COMPUTER!", WHITE);
+    text(3, 47, "YOUR KEY CODE:", WHITE); text(3, 57, CODE[S.code % NCODE][0], YELLOW); text(3, 66, CODE[S.code % NCODE][1], YELLOW);
+    text(3, 78, "TO UNLOCK, PRESS", WHITE);
+    for (i = 0; i < 4; i++) { b[0] = 0; num(b, S.want[i] + 1); if (i < S.got) rect(1 + i * 30, 87, 28, 18, YELLOW); text_(15 + i * 30 - len_(b) * 6 + 1, 89, b, i < S.got ? BLUE : WHITE, 2); }
+    b[0] = 0; if (S.wait > 2) { cat(b, "BLAME "); cat(b, S.nopen ? P[S.open[S.nopen - 1]].w[0] : "NOBODY"); } else { cat(b, "ERROR: "); cat(b, ERROR_[S.error % NERROR]); }
+    text(3, 110, b, WHITE);
 }
 static void boot(void)
 {
@@ -143,6 +147,7 @@ void ui_draw(uint32_t ms)
         for (i = 0; i < 16; i++) led_key[WHITEK[i]] = S.editing ? (S.on && S.step == i ? (P[S.edit].p[i] < NNOTE ? 1 : 2) : P[S.edit].p[i] < NNOTE ? 2 : 0) : eng_is_open(i) ? (S.on && P[i].p[S.step] < NNOTE ? 1 : 2) : 0;
         for (i = 0; i < NNOTE; i++) led_key[BLACKK[i]] = 1;
     }
+    if (S.phase == PH_CRASH) for (i = 0; i < 16; i++) { int k; led_key[WHITEK[i]] = 1; for (k = 0; k < S.got; k++) if (S.want[k] == i) led_key[WHITEK[i]] = 2; }
     led_btn[B_PLAY] = S.on ? (S.step & 3 ? 1 : 2) : 1; led_btn[B_EDIT] = S.editing ? 2 : 1; led_btn[B_HOME] = 1; led_btn[B_REC] = S.editing ? 0 : S.danger ? 2 : 1;
     if (S.editing) { led_btn[B_FX] = nundo ? 1 : 0; led_btn[B_SEQ] = S.solo ? 2 : 1; led_btn[B_ARP] = led_btn[B_LFO] = led_btn[B_SEL] = 1; }
 }
@@ -172,6 +177,7 @@ void ui_key(int k, int down)
     int i, w = -1, b = -1;
     for (i = 0; i < 16; i++) if (WHITEK[i] == k) w = i;
     for (i = 0; i < 11; i++) if (BLACKK[i] == k) b = i;
+    if (S.phase == PH_CRASH) { if (w >= 0 && down && eng_unlock(w) == 2) tell("UNLOCKED! CAKE!", ""); return; }
     if (S.phase != PH_PLAY) return;
     if (w >= 0 && !S.editing) {
         if (!down) return;
