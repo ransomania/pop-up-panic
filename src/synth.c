@@ -90,6 +90,8 @@ void syn_note(const pop_t *p, int note, float wild)
 void syn_boom(void) { tone(0, 900, 1.6f, SAW, 0.35f, 30, LOW, 2400); tone(0, 110, 2.f, SINE, 0.9f, 28, 0, 0); tone(0, 100, 1.2f, NOISE, 0.6f, 0, LOW, 1800); }
 void syn_blip(float hz, float s, float vol) { tone(0, hz, s, SQUARE, vol, 0, 0, 0); }
 
+void syn_chime(float hz) { tone(0, hz, 0.9f, TRI, 0.4f, 0, 0, 0); tone(0, hz * 2, 0.6f, SINE, 0.18f, 0, 0, 0); tone(0, hz / 2, 0.7f, TRI, 0.16f, 0, 0, 0); }
+
 POP_HOT void syn_run(float *out, uint32_t n)
 {
     uint32_t i; int k;

@@ -20,17 +20,17 @@ int main(void)
     eng_boot(44100, 7); ui_boot(); shot("start");
     for (int i = 0; i < NERROR; i++) { OK(strlen(ERROR_[i]) <= 12); OK(!strncmp(ERROR_[i], "0X", 2) && strspn(ERROR_[i] + 2, "0123456789ABCDEF") == strlen(ERROR_[i]) - 2); }   /* real hex */
     { int ink = 0; for (int i = 0; i < PIX * 20; i++) ink += fb[i] == 22; OK(ink > 300); }   /* white letters along the top of the desktop */
-    int crashes = 0, was = 0, boots = 0, code = -1; ui_btn(B_PLAY, 1);
-    for (int i = 0; i < 86 * 240; i++) { run(1); if (S.phase != was) { was = S.phase; if (was == PH_CRASH) { crashes++; OK(S.error != code); code = S.error; if (crashes == 1) shot("crash"); } if (was == PH_BOOT) { boots++; run(60); if (boots == 1) shot("boot"); } } if (S.danger == 2 && !crashes) shot("danger"); sane(); }
+    int crashes = 0, was = 0, boots = 0, code = -1;   /* (each crash is unlocked by hand) */ ui_btn(B_PLAY, 1);
+    for (int i = 0; i < 86 * 240; i++) { run(1); if (S.phase != was) { was = S.phase; if (was == PH_CRASH) { crashes++; OK(S.error != code); code = S.error; if (crashes == 1) shot("crash"); } if (was == PH_CRASH) { run(300); OK(S.phase == PH_CRASH); for (int k = 0; k < 4; k++) tap(W[S.want[k]]); was = S.phase; } if (was == PH_BOOT) { boots++; run(150); if (boots == 1) shot("boot"); } } if (S.danger == 2 && !crashes) shot("danger"); sane(); }
     printf("four minutes: %d crashes, %d reboots, peak %.2f, level %.3f\n", crashes, boots, peak, sum / ns); OK(crashes >= 3 && boots >= crashes - 1);
-    /* the key code: the right four keys unlock it, a wrong one starts them again, and left alone it starts by itself */
+    /* the key code: the right four keys unlock it, a wrong one starts them again, and left alone it stays locked */
     for (int i = 0; i < NCODE; i++) for (int j = 0; j < 2; j++) OK(strlen(CODE[i][j]) <= 19);
     eng_boot(44100, 7); ui_boot(); ui_btn(B_REC, 1); OK(S.phase == PH_CRASH); run(20);
     tap(W[S.want[0]]); tap(W[S.want[1]]); OK(S.got == 2); shot("code"); tap(W[S.want[0]]); OK(S.got == 0 && S.phase == PH_CRASH);
     for (int i = 0; i < 4; i++) tap(W[S.want[i]]);
-    OK(S.phase == PH_PLAY && S.nopen == 1 && S.open[0] == 0); run(1); shot("unlocked"); run(86); OK(S.phase == PH_PLAY && S.nopen >= 1);
-    for (int n = 0; n < NCODE * 4; n++) { int c = S.code; eng_crash(); OK(S.phase == PH_CRASH && S.code != c); char f[8] = "code0"; f[4] += S.code; if (n & 1) S.wait = 2; shot(f); eng_play(0); }
-    ui_btn(B_REC, 1); { int i = 0; while (S.phase != PH_PLAY && i < 86 * 20) { run(1); i++; } OK(S.phase == PH_PLAY); }
+    OK(S.phase == PH_BOOT); peak = 0; { int i = 0; while (S.phase == PH_BOOT && i < 86 * 20) { run(1); i++; } OK(i > 250 && i < 450); } OK(peak > 0.25f);   /* the start-up tune is heard */ OK(S.phase == PH_PLAY && S.nopen == 1 && S.open[0] == 0); shot("unlocked");
+    for (int n = 0; n < NCODE * 4; n++) { int c = S.code; eng_crash(); OK(S.phase == PH_CRASH && S.code != c); char f[8] = "code0"; f[4] += S.code; if (n & 1) S.boot = 8; shot(f); eng_play(0); }
+    ui_btn(B_REC, 1); run(86 * 120); OK(S.phase == PH_CRASH); ui_btn(B_PLAY, 1); OK(S.phase == PH_PLAY && !S.on);   /* PLAY is the way out */
     /* polite: nothing opens */
     eng_boot(44100, 7); ui_boot(); ui_turn(K_1, -20); eng_play(1); run(86 * 20); OK(S.nopen == 3); ui_btn(B_HOME, 1); run(200); OK(S.nopen == 0); shot("empty");
     /* edit: add, take away, hold and change, undo */

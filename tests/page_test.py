@@ -18,6 +18,7 @@ with sync_playwright() as p:
     g.fill("#code", "POP1|half"); g.get_by_role("button", name="Load", exact=True).click(); assert "complete" in g.inner_text("#told"); assert g.evaluate("_pop.pack()") == mine
     g.fill("#code", start); g.get_by_role("button", name="Load", exact=True).click(); assert g.evaluate("_pop.pack()") == start; assert g.inner_text("#told") == "Loaded."
     g.get_by_role("button", name="SWITCH ON").click(); g.get_by_role("button", name="REC").click(); g.wait_for_timeout(400); g.locator("canvas").screenshot(path=str(at / "page-crash.png"))
+    g.keyboard.press("Space"); g.keyboard.press("Space")        # (the crash stays locked: PLAY gives up, and again: plays)
     # the sound that comes out: something, and never clipped
     lv = g.evaluate("()=>{const x=_pop.x;let m=0;for(let i=0;i<400;i++){x.render(1024);const f=new Float32Array(x.memory.buffer,x.left(),1024);for(const v of f)m=Math.max(m,Math.abs(v))}return m}"); assert .1 < lv <= 1, lv
     ph = b.new_page(viewport={"width": 390, "height": 844}); ph.goto((at / "site/index.html").as_uri()); ph.wait_for_timeout(300); ph.get_by_role("button", name="SWITCH ON").click(); ph.wait_for_timeout(300)

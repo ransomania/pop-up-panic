@@ -6,7 +6,7 @@ import sys
 from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont
 TTF = sys.argv[1] if len(sys.argv) > 1 else "/usr/share/fonts/truetype/liberation/LiberationSerif-Bold.ttf"
-CHARS, MORE, BIG = " ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!?.,'-+%&:", "{}^hybvrxf", "PANIC!0123456789"
+CHARS, MORE, BIG = " ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!?.,'-+%&:", "{}^hybvrxf", "PANIC!0123456789OU-"
 def glyphs(chars, size, up, rows):
     f = ImageFont.truetype(TTF, size); out = []
     for c in chars:
