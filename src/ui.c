@@ -116,6 +116,19 @@ static void blue(void)                                          /* the crash: a 
     b[0] = 0; if (nope_ms && now_ - nope_ms < 700u) cat(b, "NOPE!"); else if (S.wrong) { cat(b, S.got ? "TRIES LEFT: " : "START AGAIN! LEFT: "); num(b, TRIES - S.wrong); } else if (!(S.boot >> 3 & 1)) { cat(b, "BLAME "); cat(b, S.nopen ? P[S.open[S.nopen - 1]].w[0] : "NOBODY"); } else { cat(b, "ERROR: "); cat(b, ERROR_[S.error % NERROR]); }
     text(3, 110, b, WHITE);
 }
+static void sheet(int x, int y, int w, int h, int c, int young) /* an empty pop-up; a young one is still opening */
+{
+    if (young) { x += w / 4; y += h / 4; w /= 2; h /= 2; }
+    rect(x + 2, y + 2, w, h, NAVY); rect(x, y, w, h, NAVY); rect(x + 1, y + 1, w - 2, h - 2, PAPER); rect(x + 1, y + 1, w - 2, 9, c); rect(x + w - 12, y + 1, 11, 9, YELLOW); mid(x + w - 7, y + 1, "!", NAVY);
+}
+static void hello(void)                                         /* switched on: three pop-ups, and the third is the name */
+{
+    const unsigned b = S.boot;
+    wallpaper();
+    if (b > HELLO1) { const int y = b == HELLO1 + 1; sheet(4, 14, 69, 36, SEA, y); if (!y) { text(6, 15, "STARTUP", WHITE); mid(38, 25, "CHECKING", NAVY); mid(38, 34, "YOUR PC", SEA); } }
+    if (b > HELLO2) { const int y = b == HELLO2 + 1; sheet(46, 68, 69, 36, 17, y); if (!y) { text(48, 69, "ALERT!", WHITE); mid(80, 79, "POP-UPS", NAVY); mid(80, 88, "FOUND", 17); } }
+    if (b > HELLO3) { const int y = b == HELLO3 + 1; sheet(12, 31, 96, 54, 2, y); if (!y) { big_(60, 46, "POP-UP", NAVY); big_(60, 63, "PANIC!", 17); } }
+}
 static void boot(void)                                          /* starting up: a cat eats its way along eight cakes */
 {
     int i, j, x = 6 + S.boot * 13 / 4, y = 92 - (S.boot & 1), blink = (S.boot & 15) == 7;
@@ -172,6 +185,7 @@ static void ask(void)                                           /* the save spac
     mid(60, 22, "ANOTHER FIRMWARE", NAVY); mid(60, 31, "HAS SAVES HERE.", NAVY); mid(60, 40, "SAVING WIPES THEM.", 17);
     mid(60, 56, "SAVE: WIPE THEM", NAVY); mid(60, 65, "AND SAVE MINE", NAVY); mid(60, 81, "HOME: NO,", NAVY); mid(60, 90, "LEAVE THEM", NAVY);
 }
+int ui_quiet(void) { return !S.on || (S.phase == PH_DEAD && S.boot >= 10 && !S.egg); }
 void ui_saved(int how)
 {
     if (how == SAVED_ASK) asking = 1; else tell(how == SAVED_OK ? "SAVED!" : "IT DIDN'T SAVE", "");
@@ -210,7 +224,7 @@ void ui_draw(uint32_t ms)
     int i; now_ = ms;
     if (S.fresh) { tell(S.fresh == 2 ? "ALL BETTER! CAKE!" : "POP!", ""); S.fresh = 0; }
     if (S.phase != PH_DEAD || S.egg) dead_ms = ms;
-    if (asking) ask(); else if (S.editing) edit_(); else if (S.phase == PH_CRASH) blue(); else if (S.phase == PH_BOOT) boot(); else if (S.egg) egg(); else if (S.phase == PH_DEAD) dead(); else desk();
+    if (asking) ask(); else if (S.editing) edit_(); else if (S.phase == PH_CRASH) blue(); else if (S.phase == PH_BOOT) { if (S.cold) hello(); else boot(); } else if (S.egg) egg(); else if (S.phase == PH_DEAD) dead(); else desk();
     for (i = 0; i < 27; i++) led_key[i] = 0; for (i = 0; i < B_COUNT; i++) led_btn[i] = 0;
     if (S.phase == PH_PLAY) {
         for (i = 0; i < 16; i++) led_key[WHITEK[i]] = S.editing ? (S.on && S.step == i ? (P[S.edit].p[i] < NNOTE ? 1 : 2) : P[S.edit].p[i] < NNOTE ? 2 : 0) : eng_is_open(i) ? (S.on && P[i].p[S.step] < NNOTE ? 1 : 2) : 0;
@@ -245,6 +259,7 @@ void ui_boot(void) { page = at = note = line = place = held = touched = asking =
 void ui_key(int k, int down)
 {
     int i, w = -1, b = -1;
+    if (S.cold) { if (down) eng_play(0); return; }
     if (asking) { if (down) { asking = 0; tell("NOT SAVED", ""); } return; }
     for (i = 0; i < 16; i++) if (WHITEK[i] == k) w = i;
     for (i = 0; i < 11; i++) if (BLACKK[i] == k) b = i;
@@ -269,17 +284,18 @@ void ui_btn(int b, int down)
     static uint8_t held_;                                       /* how many of three buttons are down, in their order */
     static const uint8_t THREE[3] = {B_FX, B_HOME, B_GLO};
     pop_t *p; int i, n;
-    if (S.phase == PH_DEAD && b != B_PLAY) {
+    if (S.cold) { if (down) eng_play(0); return; }              /* (and that is all this press does) */
+    if (S.phase == PH_DEAD && !asking) {                        /* no way out but the switch: off and on, as it says */
         if (down && b == THREE[held_]) { if (++held_ == 3) { held_ = 0; eng_egg(); return; } } else held_ = down && b == THREE[0];
         if (down && !S.egg) syn_buzz();
         return;
     }
     held_ = 0;
     if (!down) return;
-    if (S.phase == PH_CRASH && !asking) { syn_nope(); nope_ms = now_ | 1; return; }   /* no way out but the code, or ten wrong keys */
+    if (asking) { asking = 0; if (b == B_SAVE) ui_save = 2; else tell("NOT SAVED", ""); return; }
+    if (S.phase == PH_CRASH) { syn_nope(); nope_ms = now_ | 1; return; }   /* no way out but the code, or ten wrong keys */
     if (b == B_PLAY) { eng_play(!S.on); say_ms = now_; return; }
     if (b == B_REC && !S.editing) { eng_crash(); return; }
-    if (asking) { asking = 0; if (b == B_SAVE) ui_save = 2; else tell("NOT SAVED", ""); return; }
     if (b == B_SAVE) { if (S.phase != PH_PLAY) return; ui_save = 1; if (S.on) tell("SAVES AT STOP", ""); return; }
     if (b == B_GLO) { tell(ui_build, ui_cpu ? " CPU " : ""); if (ui_cpu) { num(say, ui_cpu); cat(say, "%"); } return; }
     if (S.phase != PH_PLAY) return;

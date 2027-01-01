@@ -29,7 +29,7 @@ int main(void)
     if (mmap((void *)0x10000, 0x200000, 3, MAP_PRIVATE | MAP_ANONYMOUS | MAP_FIXED, -1, 0) == MAP_FAILED) { puts("no low memory"); return 1; }   /* the chip's registers: plain memory here */
     memset(nor, 0xFF, sizeof nor);                      /* a clean chip: what an update that was cut short left is the platform's to clear */
     app_boot_settings(); app_boot_storage(); app_boot_state(); app_frame(fm1_ms += 40); shot("build/fm1-start.ppm");
-    ok("starts with three pop-ups", pop_S.nopen == 3 && !pop_S.on);
+    btn(0); ok("starts with three pop-ups", pop_S.nopen == 3 && !pop_S.on);
     btn(12); ok("PLAY plays", pop_S.on); run(2000); ok("and is heard", peak > 2000 && peak < 32768);
     down(0); up(0); ok("a white key closes a pop-up", !eng_is_open(0)); down(0); up(0); ok("and opens it", eng_is_open(0));
     enc(2, 9); ok("KNOB 1 is pushiness", pop_S.pushy == 10); enc(3, 100); ok("KNOB 2 is speed", pop_S.bpm == 180);
@@ -41,9 +41,15 @@ int main(void)
     btn(9); btn(7); shot("build/fm1-glo.ppm"); btn(6); ok("EDIT again: done", !pop_S.editing);
     ok("nothing is written without SAVE", !writes);
     /* saving: SAVE waits for a stop, comes back at the next power-on, and nothing else is touched */
-#define POWER() (app_boot_storage(), app_boot_state(), app_frame(fm1_ms += 40))
-    POWER(); ok("a clean FM-1 starts with the ones it came with", !memcmp(pop_P, pop_FACTORY, sizeof pop_P));
+#define POWER() (app_boot_storage(), app_boot_state(), app_frame(fm1_ms += 40), cold = pop_S.phase == 2 && pop_S.on, btn(0))      /* (and the start-up scene, skipped) */
+    int cold = 0;
+    POWER(); ok("it starts up with the cat", cold && !pop_S.phase && !pop_S.on); ok("a clean FM-1 starts with the ones it came with", !memcmp(pop_P, pop_FACTORY, sizeof pop_P));
     enc(3, -20); btn(12); pop_P[5].v = 13; btn(9); ok("SAVE waits while it plays", !writes && ui_save); btn(12); app_frame(fm1_ms += 40); ok("and saves at the stop", writes > 1 && !ui_save && !strcmp(pop_say, "SAVED!"));
+    { int w0; btn(12); btn(9); w0 = writes; btn(13); for (i = 0; i < 400 && pop_S.phase == 1; i++) ui_key(i & 1 ? 0 : 2, 1); ok("ten wrong keys", pop_S.phase == 3); app_frame(fm1_ms += 40); ok("a SAVE still waits for the alarm", writes == w0 && ui_save);
+      for (i = 0; i < 400 && ui_save; i++) run(40); ok("and is not lost on the last screen", writes > w0 && !ui_save && pop_S.phase == 3); { static const unsigned O[3] = {2, 8, 7}; int k, j; fm1_in.buttons = 0; for (k = 0; k < 3; k++) { fm1_in.pressed |= 1u << O[k]; fm1_in.buttons |= 1u << O[k]; for (j = 0; j < 10; j++) run(40); }
+        ok("the secret, held in its order", pop_S.pop_egg); fm1_in.buttons = 0; for (j = 0; j < 400 && pop_S.pop_egg; j++) run(40); ok("ends by itself", !pop_S.pop_egg && pop_S.phase == 3);
+        fm1_in.pressed |= 1u << 2; fm1_in.buttons = 1u << 2; run(40); fm1_in.pressed |= 1u << 8; fm1_in.buttons |= 1u << 8; run(40); fm1_in.pressed |= 1u << 7; app_frame(fm1_ms += 40); ok("and GLO may be only a tap", pop_S.pop_egg); fm1_in.buttons = 0; for (j = 0; j < 400 && pop_S.pop_egg; j++) run(40); }
+      btn(12); ok("where PLAY is no way out", pop_S.phase == 3); POWER(); ok("but off and on is", pop_S.phase == 0 && pop_P[5].v == 13); }
     POWER(); ok("power off and on: it is all still there", pop_P[5].v == 13 && pop_S.bpm == 104);
     writes = 0; POWER(); ok("a power-on writes nothing", !writes);
     strcpy(pop_P[0].w[0], "FREE CAKE"); strcpy(pop_P[0].w[1], "CLICK"); strcpy(pop_P[0].w[2], "NOW!!"); btn(9); app_frame(fm1_ms += 40); POWER();

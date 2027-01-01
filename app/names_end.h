@@ -176,3 +176,10 @@
 #undef saying_
 #undef NNOPE
 #undef syn_buzz
+#undef ui_quiet
+#undef eng_start
+#undef HELLO1
+#undef HELLO2
+#undef HELLO3
+#undef hello
+#undef sheet

@@ -6,7 +6,7 @@ from playwright.sync_api import sync_playwright
 at = Path(sys.argv[1]).resolve()
 with sync_playwright() as p:
     b = p.chromium.launch(args=["--autoplay-policy=no-user-gesture-required"]); g = b.new_page(viewport={"width": 1240, "height": 900}, accept_downloads=True); errs = []
-    g.on("pageerror", lambda e: errs.append(str(e))); g.goto((at / "sim/index.html").as_uri()); g.get_by_role("button", name="SWITCH ON").click()
+    g.on("pageerror", lambda e: errs.append(str(e))); g.goto((at / "sim/index.html").as_uri()); g.get_by_role("button", name="SWITCH ON").click(); assert g.evaluate("_pop.x.where()") == 2; g.keyboard.press("Space")
     g.keyboard.press("h"); g.keyboard.press("Enter"); g.get_by_role("button", name="ARP").click(); g.wait_for_timeout(100); mine = g.evaluate("_pop.pack()")
     with g.expect_download() as d: g.click("#fsave")
     f = Path(tempfile.mkdtemp()) / d.value.suggested_filename; d.value.save_as(f); assert f.suffix == ".pop" and f.read_text() == mine

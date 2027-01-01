@@ -109,7 +109,7 @@ static uint32_t pop_master = 1024u;
 static void app_boot_settings(void) { ux.bg = 0; ux.theme = ux.text = ux.ink = 0xFFFFu; }
 static void app_boot_clock(uint32_t mhz) { (void)mhz; }
 static void app_boot_splash(void) { lcd_fill(0, 0, 240, 240, 0); }
-static void app_boot_state(void) { eng_boot(44100.0f, fm1_ticks() * 2654435761u); ui_boot(); ui_build = POP_BUILD; pop_load(); }
+static void app_boot_state(void) { eng_boot(44100.0f, fm1_ticks() * 2654435761u); ui_boot(); ui_build = POP_BUILD; pop_load(); pop_eng_start(); }
 static void app_boot_cores(void) {}
 static void app_boot_start(void) {}
 static void app_boot_shown(void) {}
@@ -177,7 +177,7 @@ static void app_frame(uint32_t m)
     for (i = 0; i < 27u; i++) if (up >> i & 1u) TOUCH(ui_key((int)i, 0));
     up = (btns_were | press) & ~btns; btns_were = btns;
     for (i = 0; i < (uint32_t)BTNS; i++) if (up >> BTN[i] & 1u) TOUCH(ui_btn((int)i, 0));
-    if (ui_save && !pop_S.on) pop_save();               /* (only while stopped: the sound pauses for it) */
+    if (ui_save && pop_ui_quiet()) pop_save();              /* (only while nothing sounds: the sound pauses for it) */
     if (m - shown < 33u) return;
     shown = m;
     ui_cpu = (uint8_t)(pop_cpu * 100u >> 8);

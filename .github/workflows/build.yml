@@ -8,6 +8,8 @@ jobs:
   build:
     runs-on: ubuntu-22.04
     timeout-minutes: 30
+    outputs:
+      newest: ${{ steps.newest.outputs.newest }}
     env:
       JIELI_TOOLCHAIN: ${{ github.workspace }}/.deps/jieli/toolchain
       AC79_SDK: ${{ github.workspace }}/.deps/sdk
@@ -58,6 +60,12 @@ jobs:
         if: github.ref == 'refs/heads/main'
         with:
           path: out-site
+      # several merges in a row: only the last one goes on the site, whichever build ends first
+      - id: newest
+        if: github.ref == 'refs/heads/main'
+        run: |
+          now=$(git ls-remote origin refs/heads/main | cut -f1)
+          if [ "$now" = "$GITHUB_SHA" ]; then echo newest=true; else echo newest=false; fi | tee -a "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@v4
         with:
           name: pop-up-panic
@@ -70,7 +78,7 @@ jobs:
 
   site:
     needs: build
-    if: github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main' && needs.build.outputs.newest == 'true'
     runs-on: ubuntu-22.04
     concurrency: pages
     permissions:
