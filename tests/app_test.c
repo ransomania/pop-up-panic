@@ -33,8 +33,9 @@ int main(void)
     btn(12); ok("PLAY plays", pop_S.on); run(2000); ok("and is heard", peak > 2000 && peak < 32768);
     down(0); up(0); ok("a white key closes a pop-up", !eng_is_open(0)); down(0); up(0); ok("and opens it", eng_is_open(0));
     enc(2, 9); ok("KNOB 1 is pushiness", pop_S.pushy == 10); enc(3, 100); ok("KNOB 2 is speed", pop_S.bpm == 180);
-    for (i = 0; i < 1500; i++) { run(40); if (pop_S.phase != was) { was = pop_S.phase; if (was == 1) { if (!c++) { run(80); shot("build/fm1-crash.ppm"); } } } }
+    for (i = 0; i < 1500; i++) { run(40); if (pop_S.phase != was) { was = pop_S.phase; if (was == 1) { if (!c++) { run(80); shot("build/fm1-crash.ppm"); } { static const unsigned char w[16] = {0, 2, 4, 6, 7, 9, 11, 12, 14, 16, 18, 19, 21, 23, 24, 26}; int k; for (k = 0; k < 4; k++) { int key = w[pop_S.want[k]]; down(key); up(key); } } } } }
     ok("it crashes and starts again", c >= 2); ok("never louder than full", peak < 32768);
+    if (pop_S.phase == 1) { btn(12); btn(12); }
     while (pop_S.phase) run(40);
     btn(6); ok("EDIT", pop_S.editing); { int e = pop_S.edit, at0 = pop_P[e].p[0]; down(0); enc(3, 2); up(0); shot("build/fm1-edit.ppm"); ok("a held step takes KNOB 2's note", pop_P[e].p[0] != 255 && pop_P[e].p[0] != at0); }
     btn(9); btn(7); shot("build/fm1-glo.ppm"); btn(6); ok("EDIT again: done", !pop_S.editing);

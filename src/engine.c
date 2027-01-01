@@ -61,7 +61,7 @@ static void crash_(void)                                        /* never the sam
     S.code = (uint8_t)((S.code + 1 + eng_random(NCODE - 1)) % NCODE); S.got = 0;
     for (i = 0; i < 4; i++) do { S.want[i] = (uint8_t)eng_random(16); for (k = 0; k < i && S.want[k] != S.want[i]; k++) {} } while (k < i);
     S.error = (uint8_t)((S.error + 1 + eng_random(NERROR - 1)) % NERROR);
-    syn_boom(); S.phase = PH_CRASH; S.wait = 4; S.danger = 0;
+    syn_boom(); S.phase = PH_CRASH; S.boot = 0; S.danger = 0;
 }
 int eng_unlock(int key)
 {
@@ -69,7 +69,7 @@ int eng_unlock(int key)
     if (S.phase != PH_CRASH) return 0;
     if (key != S.want[S.got]) { S.got = 0; syn_blip(70, 0.35f, 0.25f); syn_blip(74, 0.35f, 0.25f); return 0; }
     syn_blip(UP[S.got], 0.14f, 0.14f); if (++S.got < 4) return 1;
-    S.phase = PH_PLAY; S.nopen = 1; S.open[0] = 0; S.started = 0; pos = 0;      /* and there is the cake */
+    S.phase = PH_BOOT; S.wait = 3; S.boot = 0; pos = 0;         /* two bars of starting up, then there is the cake */
     syn_blip(1046.5f, 0.4f, 0.12f); syn_blip(1318.5f, 0.5f, 0.1f); return 2;
 }
 static void bar(void)                                           /* at each bar's first step: does another one open? */
@@ -84,11 +84,11 @@ static void tick(void)
 {
     int step = pos, k; float wild; pos = (uint8_t)((pos + 1) & 15);
     if (S.phase != PH_PLAY) {
-        static const float UP[4] = {261.6f, 293.7f, 329.6f, 392.f};
+        static const float UP[8] = {261.6f, 392.f, 329.6f, 440.f, 349.2f, 523.3f, 392.f, 1046.5f};   /* the start-up tune */
+        if (S.phase == PH_CRASH) { if ((step & 3) == 0) { syn_blip(110, 0.04f, 0.05f); S.boot++; } return; }   /* locked until the four keys are pressed, or PLAY stops it */
         if (step == 0) S.wait--;
-        if (S.phase == PH_CRASH) { if (S.wait <= 0) { S.phase = PH_BOOT; S.wait = 1; S.boot = 0; syn_blip(220, 0.12f, 0.1f); } else if ((step & 3) == 0) syn_blip(110, 0.04f, 0.05f); return; }
-        if (S.wait <= 0) { S.phase = PH_PLAY; S.nopen = 1; S.open[0] = 0; S.started = 0; }
-        else { if ((step & 3) == 0) syn_blip(UP[step >> 2], 0.1f, 0.09f); S.boot = (uint8_t)(step + 1); return; }
+        if (S.wait <= 0) { S.phase = PH_PLAY; S.nopen = 1; S.open[0] = 0; S.started = 0; S.fresh = 2; }
+        else { if ((step & 3) == 0) syn_blip(UP[(S.boot >> 2) & 7], 0.22f, 0.09f); S.boot++; return; }
     }
     if (S.editing) {                                            /* nothing opens or crashes while one is being edited */
         S.step = (uint8_t)step; S.danger = 0; S.started = 0;
