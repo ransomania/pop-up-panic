@@ -83,6 +83,7 @@ void ui_draw(uint32_t ms);
 extern const char *ui_build;                                    /* the host's: which build this is */
 extern uint8_t ui_save;                                         /* SAVE: 1 wanted, 2 wanted over another firmware's. The host does it, then calls ui_saved */
 enum { SAVED_OK, SAVED_ASK, SAVED_BAD };
+int ui_quiet(void);                                             /* may a waiting SAVE go ahead: stopped, or the last screen once its alarm is over */
 void ui_saved(int how);
 extern uint8_t ui_cpu;                                          /* how busy the sound is, in a hundred */
 extern uint8_t ui_mouse;                                        /* 1: played with a mouse, where three buttons are hard to hold */

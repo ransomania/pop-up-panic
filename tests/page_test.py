@@ -19,7 +19,8 @@ with sync_playwright() as p:
     g.fill("#code", start); g.get_by_role("button", name="Load", exact=True).click(); assert g.evaluate("_pop.pack()") == start; assert g.inner_text("#told") == "Loaded."
     g.get_by_role("button", name="SWITCH ON").click(); g.get_by_role("button", name="REC").click(); g.wait_for_timeout(400); g.locator("canvas").screenshot(path=str(at / "page-crash.png"))
     g.keyboard.press("Space"); g.wait_for_timeout(100); assert g.evaluate("_pop.x.where()") == 1        # (nope!)
-    g.evaluate("()=>{const x=_pop.x;for(let i=0;i<200&&x.where()===1;i++){x.key(i%5,1);x.key(i%5,0)}}"); g.keyboard.press("Space"); g.keyboard.press("Space")
+    g.evaluate("()=>{const x=_pop.x;for(let i=0;i<200&&x.where()===1;i++){x.key(i%5,1);x.key(i%5,0)}}"); g.keyboard.press("Space"); g.wait_for_timeout(100); assert g.evaluate("_pop.x.where()") == 3        # (bzzt!)
+    g.get_by_role("button", name="Turn it off and on").click(); g.wait_for_timeout(800); assert g.evaluate("_pop.x.where()") == 0; assert g.evaluate("_pop.pack()") == start; g.screenshot(path=str(at / "page-power.png")); g.keyboard.press("Space")
     # the sound that comes out: something, and never clipped
     lv = g.evaluate("()=>{const x=_pop.x;let m=0;for(let i=0;i<400;i++){x.render(1024);const f=new Float32Array(x.memory.buffer,x.left(),1024);for(const v of f)m=Math.max(m,Math.abs(v))}return m}"); assert .1 < lv <= 1, lv
     # a browser that remembers the old words shows the new ones
@@ -30,7 +31,7 @@ with sync_playwright() as p:
     for dy in (100, -100):
         g.evaluate("()=>{const x=_pop.x;x.btn(11,1);x.btn(11,0);for(let i=0;i<200&&x.where()!==3;i++){x.key(i%5,1);x.key(i%5,0);x.render(1024)}}"); assert g.evaluate("_pop.x.where()") == 3, g.evaluate("_pop.x.where()")
         g.locator('[aria-label="PRESETS"]').hover(); g.mouse.wheel(0, dy); g.wait_for_timeout(300); assert g.evaluate("_pop.x.where()") == 9
-        g.get_by_role("button", name="PLAY").click(); g.wait_for_timeout(100); assert g.evaluate("_pop.x.where()") == 0
+        g.get_by_role("button", name="PLAY").click(); g.wait_for_timeout(100); assert g.evaluate("_pop.x.where()") == 9; g.get_by_role("button", name="Turn it off and on").click(); g.wait_for_timeout(100); assert g.evaluate("_pop.x.where()") == 0
     ph = b.new_page(viewport={"width": 390, "height": 844}); ph.goto((at / "site/index.html").as_uri()); ph.wait_for_timeout(300); ph.get_by_role("button", name="SWITCH ON").click(); ph.wait_for_timeout(300)
     assert ph.evaluate("document.documentElement.scrollWidth") <= 390; ph.screenshot(path=str(at / "phone.png")); b.close()
     assert not errs, errs; print("page: all good, peak %.2f" % lv)

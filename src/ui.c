@@ -172,6 +172,7 @@ static void ask(void)                                           /* the save spac
     mid(60, 22, "ANOTHER FIRMWARE", NAVY); mid(60, 31, "HAS SAVES HERE.", NAVY); mid(60, 40, "SAVING WIPES THEM.", 17);
     mid(60, 56, "SAVE: WIPE THEM", NAVY); mid(60, 65, "AND SAVE MINE", NAVY); mid(60, 81, "HOME: NO,", NAVY); mid(60, 90, "LEAVE THEM", NAVY);
 }
+int ui_quiet(void) { return !S.on || (S.phase == PH_DEAD && S.boot >= 10 && !S.egg); }
 void ui_saved(int how)
 {
     if (how == SAVED_ASK) asking = 1; else tell(how == SAVED_OK ? "SAVED!" : "IT DIDN'T SAVE", "");
@@ -269,17 +270,17 @@ void ui_btn(int b, int down)
     static uint8_t held_;                                       /* how many of three buttons are down, in their order */
     static const uint8_t THREE[3] = {B_FX, B_HOME, B_GLO};
     pop_t *p; int i, n;
-    if (S.phase == PH_DEAD && b != B_PLAY) {
+    if (S.phase == PH_DEAD && !asking) {                        /* no way out but the switch: off and on, as it says */
         if (down && b == THREE[held_]) { if (++held_ == 3) { held_ = 0; eng_egg(); return; } } else held_ = down && b == THREE[0];
         if (down && !S.egg) syn_buzz();
         return;
     }
     held_ = 0;
     if (!down) return;
-    if (S.phase == PH_CRASH && !asking) { syn_nope(); nope_ms = now_ | 1; return; }   /* no way out but the code, or ten wrong keys */
+    if (asking) { asking = 0; if (b == B_SAVE) ui_save = 2; else tell("NOT SAVED", ""); return; }
+    if (S.phase == PH_CRASH) { syn_nope(); nope_ms = now_ | 1; return; }   /* no way out but the code, or ten wrong keys */
     if (b == B_PLAY) { eng_play(!S.on); say_ms = now_; return; }
     if (b == B_REC && !S.editing) { eng_crash(); return; }
-    if (asking) { asking = 0; if (b == B_SAVE) ui_save = 2; else tell("NOT SAVED", ""); return; }
     if (b == B_SAVE) { if (S.phase != PH_PLAY) return; ui_save = 1; if (S.on) tell("SAVES AT STOP", ""); return; }
     if (b == B_GLO) { tell(ui_build, ui_cpu ? " CPU " : ""); if (ui_cpu) { num(say, ui_cpu); cat(say, "%"); } return; }
     if (S.phase != PH_PLAY) return;

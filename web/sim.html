@@ -31,7 +31,7 @@ nav { display: flex; flex-wrap: wrap; gap: 10px; } nav a { display: flex; align-
 </style>
 <header class="band"><h1>Pop-up Panic</h1><p>Every pop-up is part of the tune, and they open by themselves. Close them, or let them pile up until it crashes.</p><!--NAV--></header>
 <main>
-<section class="band stage" aria-label="The FM-1"><div id="fm"></div>
+<section class="band stage" aria-label="The FM-1"><div id="fm"></div><p class="power"><button type="button" id="power">Turn it off and on</button></p>
 <div class="film" id="film" hidden><button type="button" id="record" aria-pressed="false">RECORD</button><label><input type="checkbox" id="whole" checked> The whole FM-1, not just its screen</label><span id="filmed" role="status"></span></div></section>
 <style>
 .film { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 10px 20px; margin-top: 18px; } .film label { display: flex; align-items: center; gap: 8px; min-height: 44px; cursor: pointer; } .film input { width: 22px; height: 22px; accent-color: var(--ink); }
@@ -50,6 +50,7 @@ nav { display: flex; flex-wrap: wrap; gap: 10px; } nav a { display: flex; align-
 .keep input { flex: 1 1 260px; height: 48px; padding: 0 12px; border: 3px solid var(--ink); border-radius: 8px; background: #fff; color: var(--ink); font: 16px "Times New Roman", Times, Tinos, serif; }
 .keep button { min-height: 48px; padding: 0 20px; border: 3px solid var(--ink); border-radius: 8px; background: var(--ink); color: #fff; font-weight: 700; cursor: pointer; }
 .keep button.quiet { background: transparent; color: var(--ink); }
+.power { display: flex; justify-content: center; max-width: none; margin: 12px auto 0; } .power button { min-height: 48px; padding: 0 20px; border: 3px solid var(--ink); border-radius: 8px; background: #fff; color: var(--ink); font: 700 18px "Times New Roman", Times, Tinos, serif; cursor: pointer; }
 #told:empty { display: none; } .files { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px; }
 #told { min-height: 1.5em; margin-top: 8px; font-weight: 700; }
 </style>
@@ -74,7 +75,7 @@ dl { display: grid; grid-template-columns: 124px minmax(0, 1fr); gap: 8px 16px; 
 {
 const $ = (i) => document.getElementById(i), KEY = "pop-up-panic-1", CHARS = " ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!?.,'-+%&:";
 const list = (id, a) => { $(id).innerHTML = a.map(([t, d]) => `<dt>${t}</dt><dd>${d}</dd>`).join(""); };
-list("play", [["White keys", "Open and close the 16 pop-ups"], ["Black keys", "Play the last pop-up you pressed, live"], ["KNOB 1", "How pushy the pop-ups are"], ["KNOB 2", "Speed"], ["KNOB 3", "How many it takes to crash"], ["KNOB 4", "How silly it gets before a crash"], ["SAVE", "Keep your pop-ups (this page also does it by itself)"], ["HOME", "Close them all"], ["REC", "Crash it now"], ["In a crash", "It stays locked until you press the four white keys it shows, in order. The buttons only say nope! Ten wrong keys and it's all over, and then PLAY starts again"]]);
+list("play", [["White keys", "Open and close the 16 pop-ups"], ["Black keys", "Play the last pop-up you pressed, live"], ["KNOB 1", "How pushy the pop-ups are"], ["KNOB 2", "Speed"], ["KNOB 3", "How many it takes to crash"], ["KNOB 4", "How silly it gets before a crash"], ["SAVE", "Keep your pop-ups (this page also does it by itself)"], ["HOME", "Close them all"], ["REC", "Crash it now"], ["In a crash", "It stays locked until you press the four white keys it shows, in order. The buttons only say nope! Ten wrong keys and it's all over, and then there's one thing left to do: turn it off and on"]]);
 list("edit", [["EDIT", "Change the last pop-up you pressed. Again: done"], ["White keys", "The 16 steps: add a note, or take it away"], ["Black keys", "Choose the note. Hold a step to change that one"], ["ALGORITHM", "Turn the page: tune, shape, words"], ["KNOB 1 to 4", "What the screen shows above each one"], ["SELECT", "Go to another pop-up"], ["ARP", "Surprise me"], ["SEQ", "Hear this one alone"], ["FX", "Undo"], ["LFO, SEL", "Clear it, or bring back the original"]]);
 list("comp", [["Knobs", "Drag up and down, or use the mouse wheel"], ["Shift-click", "Holds a key or button down"], ["A to K, Z to ,", "The white keys"], ["1 to 0", "The black keys"], ["Space", "PLAY"], ["Enter", "EDIT"], ["Backspace", "Undo"]]);
 const PLAYN = { btn: ["", "", "", "", "EDIT THE LAST POP-UP", "", "CLOSE THEM ALL", "", "", "", "", "CRASH IT!", "", ""], knob: ["WHICH POP-UP TO EDIT", "", "", "PUSHINESS", "SPEED", "CRASHES AT", "SILLINESS"] };
@@ -126,7 +127,7 @@ WebAssembly.instantiate(bin, {}).then(({ instance }) => {
     $("ffile").addEventListener("change", async () => { const f = $("ffile").files[0]; $("ffile").value = ""; if (!f) return; if (f.size < 20000 && unpack(await f.text())) { keep(); $("code").value = pack(); told("Loaded " + f.name + "."); } else told("That isn't a Pop-up Panic file."); });
     recorder({ root: $("fm"), canvas: fm.canvas, button: $("record"), say: (s) => { $("filmed").textContent = s; }, name: "pop-up-panic", whole: () => $("whole").checked, audio: () => (ac ? { ac, node: gain } : null) });
   }
-  let sure = 0; $("factory").addEventListener("click", () => { if (Date.now() - sure > 4000) { sure = Date.now(); told("This replaces all 16 pop-ups. Press it again if you're sure."); return; } sure = 0; x.factory(); keep(); $("code").value = pack(); told("The silly ones are back."); });
+  let sure = 0; $("factory").addEventListener("click", () => { if (Date.now() - sure > 4000) { sure = Date.now(); told("This replaces all 16 pop-ups. Press it again if you're sure."); return; } sure = 0; x.factory(); keep(); $("code").value = pack(); told("The first ones are back."); });
   /* the sound: a script node, since a worklet file may not load in this frame; without it the clock below runs the tune */
   wake = () => {
     if (!ac) {
@@ -139,9 +140,11 @@ WebAssembly.instantiate(bin, {}).then(({ instance }) => {
     }
     if (ac && ac.state !== "running") ac.resume().catch(() => {});
   };
+  /* the FM-1's switch: everything starts again, and the pop-ups come back from what the page keeps */
+  $("power").addEventListener("click", () => { $("power").blur(); if (!fm.isOn()) return; const s = pack(); x.power(seed()); unpack(s); fm.canvas.style.visibility = "hidden"; setTimeout(() => { fm.canvas.style.visibility = ""; }, 600); });
   const W = "asdfghjkzxcvbnm,", B = "1234567890", BT = { " ": 10, Enter: 4, Backspace: 0 }, down = {};
   addEventListener("keydown", (e) => {
-    if (e.metaKey || e.ctrlKey || e.altKey || !fm.isOn() || e.target.closest?.("input, .keep button, a")) return;
+    if (e.metaKey || e.ctrlKey || e.altKey || !fm.isOn() || e.target.closest?.("input, .keep button, .power button, a")) return;
     const k = e.key.length > 1 ? e.key : e.key.toLowerCase(), i = k.length === 1 ? W.indexOf(k) : -1, j = k.length === 1 ? B.indexOf(k) : -1, at = i >= 0 ? ["key", WHITE[i]] : j >= 0 ? ["key", BLACK[j]] : k in BT ? ["btn", BT[k]] : null;
     if (!at) return; e.preventDefault(); if (!e.repeat) { down[e.code] = at; fm.press(...at, 1); }
   });

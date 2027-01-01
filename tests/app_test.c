@@ -44,6 +44,8 @@ int main(void)
 #define POWER() (app_boot_storage(), app_boot_state(), app_frame(fm1_ms += 40))
     POWER(); ok("a clean FM-1 starts with the ones it came with", !memcmp(pop_P, pop_FACTORY, sizeof pop_P));
     enc(3, -20); btn(12); pop_P[5].v = 13; btn(9); ok("SAVE waits while it plays", !writes && ui_save); btn(12); app_frame(fm1_ms += 40); ok("and saves at the stop", writes > 1 && !ui_save && !strcmp(pop_say, "SAVED!"));
+    { int w0; btn(12); btn(9); w0 = writes; btn(13); for (i = 0; i < 400 && pop_S.phase == 1; i++) ui_key(i & 1 ? 0 : 2, 1); ok("ten wrong keys", pop_S.phase == 3); app_frame(fm1_ms += 40); ok("a SAVE still waits for the alarm", writes == w0 && ui_save);
+      for (i = 0; i < 400 && ui_save; i++) run(40); ok("and is not lost on the last screen", writes > w0 && !ui_save && pop_S.phase == 3); btn(12); ok("where PLAY is no way out", pop_S.phase == 3); POWER(); ok("but off and on is", pop_S.phase == 0 && pop_P[5].v == 13); }
     POWER(); ok("power off and on: it is all still there", pop_P[5].v == 13 && pop_S.bpm == 104);
     writes = 0; POWER(); ok("a power-on writes nothing", !writes);
     strcpy(pop_P[0].w[0], "FREE CAKE"); strcpy(pop_P[0].w[1], "CLICK"); strcpy(pop_P[0].w[2], "NOW!!"); btn(9); app_frame(fm1_ms += 40); POWER();

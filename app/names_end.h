@@ -176,3 +176,4 @@
 #undef saying_
 #undef NNOPE
 #undef syn_buzz
+#undef ui_quiet

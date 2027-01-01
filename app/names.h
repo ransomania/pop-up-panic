@@ -167,3 +167,4 @@
 #define said_ pop_said_
 #define saying_ pop_saying_
 #define syn_buzz pop_syn_buzz
+#define ui_quiet pop_ui_quiet
