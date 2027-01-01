@@ -7,7 +7,7 @@ ${CC:-gcc} -std=c11 -O1 -g -Wall -Wextra -Wno-misleading-indentation -Wno-missin
 python3 - <<'P' || true
 from PIL import Image
 n=['start','empty','danger','crash','boot','edit','shape','words']
-im=Image.new('RGB',(4*368,2*368),'#888')
-for i,x in enumerate(n): im.paste(Image.open(f'build/{x}.ppm').resize((360,360),0),((i%4)*368,(i//4)*368))
+im=Image.new('RGB',(4*488,2*488),'#888')
+for i,x in enumerate(n): im.paste(Image.open(f'build/{x}.ppm').resize((480,480),0),((i%4)*488,(i//4)*488))
 im.save('build/screens.png')
 P

@@ -59,8 +59,9 @@ void syn_boom(void);
 void syn_blip(float hz, float s, float vol);
 void syn_run(float *out, uint32_t n);
 /* ui.c, draw.c */
-#define SCR 120                                                 /* dots; each is 2 x 2 of the FM-1's pixels */
-extern uint8_t fb[SCR * SCR], led_key[27], led_btn[B_COUNT];
+#define SCR 120                                                 /* the pictures' dots, each 2 x 2 of the FM-1's pixels; the letters use every pixel */
+#define PIX 240
+extern uint8_t fb[PIX * PIX], led_key[27], led_btn[B_COUNT];
 extern const uint32_t PAL[32];
 void ui_boot(void);
 void ui_key(int k, int down);

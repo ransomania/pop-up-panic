@@ -43,5 +43,6 @@ the foot: in that zip, `install-pop-up-panic.html` holds the build and installs 
 
 GPL-3.0-only (`LICENSE`). The drawing of the FM-1 (`web/shell.js`) and the recorder (`web/record.js`) are by Theo Dainis, after Felucca's page by Leo
 Kuroshita. The FM-1's side runs on Tessera's platform (Theo Dainis), which grew from Melodee by Kerem Kilic (keremimo) and
-Felucca by Leo Kuroshita (Hügelton Instruments); the installer (`web/fm1ota.js`, `web/fm1pkg.js`) is theirs too. The page uses the fonts Silkscreen, Atkinson Hyperlegible and DotGothic16 (SIL OFL) from Google Fonts.
+Felucca by Leo Kuroshita (Hügelton Instruments); the installer (`web/fm1ota.js`, `web/fm1pkg.js`) is theirs too. The letters on the FM-1's screen (`src/font.h`) are made from
+Liberation Serif Bold by Red Hat (SIL OFL 1.1), which has the shapes of Times New Roman. The pages use the reader's own Times New Roman, or Tinos.
 M-VAVE has no part in this project.
