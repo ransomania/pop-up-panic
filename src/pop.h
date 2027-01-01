@@ -57,6 +57,7 @@ void syn_boot(float rate);
 void syn_note(const pop_t *p, int note, float wild);
 void syn_boom(void);
 void syn_blip(float hz, float s, float vol);
+void syn_chime(float hz);                                       /* a bell, as loud as the tune */
 void syn_run(float *out, uint32_t n);
 /* ui.c, draw.c */
 #define SCR 120                                                 /* the pictures' dots, each 2 x 2 of the FM-1's pixels; the letters use every pixel */

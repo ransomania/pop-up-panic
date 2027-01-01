@@ -68,9 +68,9 @@ int eng_unlock(int key)
     static const float UP[4] = {392.f, 493.9f, 587.3f, 784.f};
     if (S.phase != PH_CRASH) return 0;
     if (key != S.want[S.got]) { S.got = 0; syn_blip(70, 0.35f, 0.25f); syn_blip(74, 0.35f, 0.25f); return 0; }
-    syn_blip(UP[S.got], 0.14f, 0.14f); if (++S.got < 4) return 1;
+    syn_chime(UP[S.got]); if (++S.got < 4) return 1;
     S.phase = PH_BOOT; S.wait = 3; S.boot = 0; pos = 0;         /* two bars of starting up, then there is the cake */
-    syn_blip(1046.5f, 0.4f, 0.12f); syn_blip(1318.5f, 0.5f, 0.1f); return 2;
+    return 2;
 }
 static void bar(void)                                           /* at each bar's first step: does another one open? */
 {
@@ -88,7 +88,7 @@ static void tick(void)
         if (S.phase == PH_CRASH) { if ((step & 3) == 0) { syn_blip(110, 0.04f, 0.05f); S.boot++; } return; }   /* locked until the four keys are pressed, or PLAY stops it */
         if (step == 0) S.wait--;
         if (S.wait <= 0) { S.phase = PH_PLAY; S.nopen = 1; S.open[0] = 0; S.started = 0; S.fresh = 2; }
-        else { if ((step & 3) == 0) syn_blip(UP[(S.boot >> 2) & 7], 0.22f, 0.09f); S.boot++; return; }
+        else { if ((step & 3) == 0) syn_chime(UP[(S.boot >> 2) & 7]); S.boot++; return; }
     }
     if (S.editing) {                                            /* nothing opens or crashes while one is being edited */
         S.step = (uint8_t)step; S.danger = 0; S.started = 0;
