@@ -1,12 +1,12 @@
 /* SPDX-License-Identifier: GPL-3.0-only
  * The whole FM-1 firmware on a PC (tests/app_host.py): booted, played from its keys and knobs, its sound and screen read back,
- * and every write to the flash counted: there must be none. */
+ * and every write to the flash watched: only SAVE may, and only in its own sector. */
 #include <stdio.h>
 #include <sys/mman.h>
 enum { CTL_ = sizeof pop_l / sizeof *pop_l };
-static unsigned char nor[1 << 20]; static int writes, bad; unsigned sim_room = 100000;
-int sim_erase(unsigned o) { printf("     erase %05X\n", o); writes++; return 0; }
-int sim_prog(unsigned o, const unsigned char *s, unsigned n) { (void)s; printf("     write %05X, %u\n", o, n); writes++; return 0; }
+static unsigned char nor[1 << 20]; static int writes, outside, bad, cut, stuck; unsigned sim_room = 100000;   /* cut: writes stop after so many; stuck: a bit that won't go */
+int sim_erase(unsigned o) { unsigned i; writes++; if (o != 0xF9000u) outside++; for (i = 0; i < 4096; i++) nor[o + i] = 0xFF; return 0; }
+int sim_prog(unsigned o, const unsigned char *s, unsigned n) { unsigned i; writes++; if (o < 0xF9000u || o + n > 0xF9F00u) outside++; if (cut && writes > cut) return 0; for (i = 0; i < n; i++) nor[o + i] &= s[i]; if (stuck && o == 0xF9000u) nor[0xF9010] ^= 1; return 0; }
 int sim_read(unsigned o, unsigned char *d, unsigned n) { unsigned i; for (i = 0; i < n; i++) d[i] = nor[(o + i) & 0xFFFFF]; return 0; }
 static unsigned short scr[240 * 240];
 void sim_blit(unsigned x, unsigned y, unsigned w, unsigned h, const unsigned short *px) { unsigned i, j; for (j = 0; j < h; j++) for (i = 0; i < w; i++) scr[(y + j) * 240 + x + i] = px[j * w + i]; }
@@ -39,8 +39,23 @@ int main(void)
     while (pop_S.phase) run(40);
     btn(6); ok("EDIT", pop_S.editing); { int e = pop_S.edit, at0 = pop_P[e].p[0]; down(0); enc(3, 2); up(0); shot("build/fm1-edit.ppm"); ok("a held step takes KNOB 2's note", pop_P[e].p[0] != 255 && pop_P[e].p[0] != at0); }
     btn(9); btn(7); shot("build/fm1-glo.ppm"); btn(6); ok("EDIT again: done", !pop_S.editing);
+    ok("nothing is written without SAVE", !writes);
+    /* saving: SAVE waits for a stop, comes back at the next power-on, and nothing else is touched */
+#define POWER() (app_boot_storage(), app_boot_state(), app_frame(fm1_ms += 40))
+    POWER(); ok("a clean FM-1 starts with the silly ones", !memcmp(pop_P, pop_FACTORY, sizeof pop_P));
+    enc(3, -20); btn(12); pop_P[5].v = 13; btn(9); ok("SAVE waits while it plays", !writes && ui_save); btn(12); app_frame(fm1_ms += 40); ok("and saves at the stop", writes > 1 && !ui_save && !strcmp(pop_say, "SAVED!"));
+    POWER(); ok("power off and on: it is all still there", pop_P[5].v == 13 && pop_S.bpm == 104);
+    writes = 0; POWER(); ok("a power-on writes nothing", !writes);
+    /* another firmware's saves: asked about, and left alone unless SAVE is pressed again */
+    for (i = 0; i < 4096; i++) nor[0xF9000 + i] = (unsigned char)(i * 7 + 1);
+    writes = 0; POWER(); ok("another's saves are not loaded", !memcmp(pop_P, pop_FACTORY, sizeof pop_P)); btn(9); app_frame(fm1_ms += 40); ok("SAVE asks first", pop_asking && !writes); shot("build/fm1-ask.ppm");
+    btn(8); app_frame(fm1_ms += 40); ok("HOME leaves them", !writes && nor[0xF9003] == 22); btn(9); app_frame(fm1_ms += 40); btn(9); app_frame(fm1_ms += 40); ok("SAVE again replaces them", writes > 1 && !strcmp(pop_say, "SAVED!"));
+    /* the power goes in the middle; a chip that will not hold a bit */
+    pop_P[2].v = 9; writes = 0; cut = 2; btn(9); app_frame(fm1_ms += 40); cut = 0; ok("a write that stops half-way says so", !strcmp(pop_say, "IT DIDN'T SAVE")); POWER(); ok("and half a save is never loaded", !memcmp(pop_P, pop_FACTORY, sizeof pop_P));
+    for (i = 0; i < 4096; i++) nor[0xF9000 + i] = 0xFF; stuck = 1; btn(9); app_frame(fm1_ms += 40); stuck = 0; ok("a bad chip: it says so", !strcmp(pop_say, "IT DIDN'T SAVE"));
+    flash_ok = 0; writes = 0; btn(9); app_frame(fm1_ms += 40); ok("no chip: nothing written", !writes); flash_ok = 1;
     for (i = 0; i < 200000; i++) { int r = (int)eng_random(100); if (r < 40) down(eng_random(27)); else if (r < 60) { fm1_in.notes = 0; app_frame(fm1_ms += 40); } else if (r < 75) { unsigned b = eng_random(14); btn(b); } else if (r < 90) enc(eng_random(7), (int)eng_random(9) - 4); else audio(12); }
     ok("random hands", pop_S.nopen <= 16);
-    ok("nothing was written to the flash", !writes);
+    ok("nothing outside its own sector was ever written", !outside);
     return bad;
 }

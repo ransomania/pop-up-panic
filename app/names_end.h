@@ -162,3 +162,4 @@
 #undef put_
 #undef in_
 #undef OWNER
+#undef dead_ms

@@ -40,7 +40,8 @@ int main(void)
     ui_btn(B_REC, 1); run(86 * 120); OK(S.phase == PH_CRASH); ui_btn(B_PLAY, 1); OK(S.phase == PH_PLAY && !S.on);   /* PLAY is the way out */
     /* ten keys in all, right or wrong, then the message until PLAY or the power; the tenth may still unlock it */
     eng_boot(44100, 7); ui_boot(); ui_btn(B_REC, 1); for (int i = 0; i < 3; i++) tap(W[S.want[i]]); OK(S.got == 3); for (int i = 0; i < 6; i++) tap(W[S.want[1]]); OK(S.phase == PH_CRASH && S.presses == 9); shot("left");
-    tap(W[S.want[1]]); OK(S.phase == PH_DEAD); run(86 * 60); OK(S.phase == PH_DEAD); tap(3); ui_turn(K_1, 1); shot("dead"); OK(S.phase == PH_DEAD);
+    ui_draw(ms); uint32_t d0 = ms;
+    tap(W[S.want[1]]); OK(S.phase == PH_DEAD); run(86 * 60); OK(S.phase == PH_DEAD); tap(3); ui_turn(K_1, 1); { static const int T[6] = {600, 1400, 1700, 2900, 4200, 5500}; uint32_t m0 = d0 + 7000 * ((ms - d0) / 7000 + 1); for (int i = 0; i < 6; i++) { char f[8] = "dead0"; f[4] += i; ms = m0 + T[i]; shot(f); } } OK(S.phase == PH_DEAD);
     ui_btn(B_PLAY, 1); OK(S.phase == PH_PLAY && !S.on); eng_crash(); OK(S.presses == 0);
     for (int i = 0; i < 6; i++) tap(W[S.want[1]]);
     for (int i = 0; i < 4; i++) tap(W[S.want[i]]);

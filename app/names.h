@@ -154,3 +154,4 @@
 #define word_ pop_word_
 #define put_ pop_put_
 #define in_ pop_in_
+#define dead_ms pop_dead_ms
