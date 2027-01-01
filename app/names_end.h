@@ -155,3 +155,10 @@
 #undef CALS
 #undef CALROWS
 #undef PRESSES
+#undef asking
+#undef ask
+#undef crc_
+#undef word_
+#undef put_
+#undef in_
+#undef OWNER

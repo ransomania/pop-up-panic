@@ -3,7 +3,7 @@
 #include <stdio.h>
 #include <string.h>
 #include <stdlib.h>
-#include "../src/pop.h"
+#include "../src/save.h"
 static float L[512], R[512]; static uint32_t ms; static float peak; static double sum; static long ns;
 #define OK(c) do { if (!(c)) { printf("FAIL line %d: %s\n", __LINE__, #c); exit(1); } } while (0)
 static void run(int blocks) { while (blocks--) { eng_run(L, R, 512); for (int i = 0; i < 512; i++) { float a = L[i] < 0 ? -L[i] : L[i]; OK(a <= 1.f); if (a > peak) peak = a; sum += a * a; ns++; } ms += 12; } }
@@ -45,6 +45,13 @@ int main(void)
     for (int i = 0; i < 6; i++) tap(W[S.want[1]]);
     for (int i = 0; i < 4; i++) tap(W[S.want[i]]);
     OK(S.phase == PH_BOOT); eng_play(0);
+    /* the saved record: ours comes back whole; blank, another's or one bit wrong is never loaded */
+    { static uint8_t b[SV_SIZE], z[SV_SIZE]; memset(z, 0xFF, sizeof z); OK(sv_what(z) == SV_BLANK && !sv_load(z));
+      eng_boot(44100, 7); strcpy(P[3].w[0], "MINE"); P[3].v = 13; S.bpm = 99; sv_pack(b); OK(sv_what(b) == SV_OURS);
+      eng_boot(44100, 7); OK(strcmp(P[3].w[0], "MINE")); OK(sv_load(b) && !strcmp(P[3].w[0], "MINE") && P[3].v == 13 && S.bpm == 99);
+      eng_boot(44100, 7); for (unsigned i = 0; i < SV_SIZE * 8; i += 7) { b[i / 8] ^= 1 << i % 8; OK(sv_what(b) == SV_OTHER && !sv_load(b)); b[i / 8] ^= 1 << i % 8; } OK(!memcmp(P, FACTORY, sizeof P)); }
+    /* SAVE waits for a stop; the question takes SAVE for yes, and any key for no */
+    ui_boot(); eng_play(1); ui_btn(B_SAVE, 1); OK(ui_save == 1); ui_save = 0; eng_play(0); ui_saved(SAVED_ASK); shot("ask"); tap(0); OK(!ui_save && eng_is_open(0)); ui_saved(SAVED_ASK); ui_btn(B_HOME, 1); OK(!ui_save && S.nopen); ui_saved(SAVED_ASK); ui_btn(B_SAVE, 1); OK(ui_save == 2); ui_save = 0;
     /* polite: nothing opens */
     eng_boot(44100, 7); ui_boot(); ui_turn(K_1, -20); eng_play(1); run(86 * 20); OK(S.nopen == 3); ui_btn(B_HOME, 1); run(200); OK(S.nopen == 0); shot("empty");
     /* edit: add, take away, hold and change, undo */

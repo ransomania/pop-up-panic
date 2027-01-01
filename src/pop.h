@@ -72,7 +72,10 @@ void ui_key(int k, int down);
 void ui_btn(int b, int down);
 void ui_turn(int role, int n);
 void ui_draw(uint32_t ms);
-extern const char *ui_build, *ui_saves;                         /* the host's: which build this is, and what SAVE says */
+extern const char *ui_build;                                    /* the host's: which build this is */
+extern uint8_t ui_save;                                         /* SAVE: 1 wanted, 2 wanted over another firmware's. The host does it, then calls ui_saved */
+enum { SAVED_OK, SAVED_ASK, SAVED_BAD };
+void ui_saved(int how);
 extern uint8_t ui_cpu;                                          /* how busy the sound is, in a hundred */
 void ui_loaded(void);                                           /* P was replaced from outside */
 #endif
