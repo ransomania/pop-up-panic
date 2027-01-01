@@ -46,6 +46,10 @@ int main(void)
     for (int i = 0; i < 9; i++) tap(W[S.want[1]]);
     for (int i = 0; i < 4; i++) tap(W[S.want[i]]);
     OK(S.phase == PH_BOOT); eng_play(0);
+    /* a save with the old words: they change, its tune and somebody's own words don't */
+    { pop_t k0 = P[0], k1 = P[1]; strcpy(P[0].w[0], "FREE CAKE"); strcpy(P[0].w[1], "CLICK"); strcpy(P[0].w[2], "NOW!!"); P[0].p[5] = 4;
+      strcpy(P[1].w[0], "YOU WON!"); strcpy(P[1].w[1], "A MILLION"); strcpy(P[1].w[2], "HATS"); ui_loaded();
+      OK(!memcmp(P[0].w, FACTORY[0].w, sizeof P[0].w) && P[0].p[5] == 4); OK(!strcmp(P[1].w[0], "YOU WON!") && !strcmp(P[1].w[2], "HATS")); P[0] = k0; P[1] = k1; }
     /* three buttons held in their order, and only so */
     { static const int B[6][3] = {{B_HOME, B_FX, B_GLO}, {B_FX, B_GLO, B_HOME}, {B_GLO, B_HOME, B_FX}, {B_FX, B_HOME, B_SEQ}, {B_FX, B_FX, B_GLO}, {B_HOME, B_GLO, B_FX}};
       eng_crash(); while (S.phase == PH_CRASH) tap(W[S.want[3]]);

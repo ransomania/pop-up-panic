@@ -32,6 +32,21 @@ const pop_t FACTORY[NPOP] = {
     POP(15, "DESTROYED", "YOUR PC", "IS NEXT", 0,_,_,_, _,_,_,_, 0,_,_,_, 0,_,_,_),
 };
 #undef _
+/* the words they used to come with: a save that still has them gets the new ones. Somebody's own words stay, and so do all tunes */
+static const char OLDW[NPOP][3][LETTERS + 1] = {
+    {"FREE CAKE", "CLICK", "NOW!!"}, {"YOU WON!", "A MILLION", "SPOONS"}, {"OH NO", "WE LOST", "THE CAT"}, {"UPDATE", "NOW OR", "NOW?"},
+    {"BIG SALE", "USED", "SOCKS"}, {"1 NEW CAT", "IT SAYS", "MEOW"}, {"SLOW PC?", "FEED IT", "CHEESE"}, {"HOT DEAL", "3 FOR", "THE MOON"},
+    {"BORED?", "LICK A", "WALL"}, {"ACCEPT?", "YES", "ALSO YES"}, {"LOADING", "99%", "99%"}, {"LOW POWER", "PLUG IN", "A POTATO"},
+    {"VIRUS??", "SURELY", "NOT"}, {"WEATHER", "RAINING", "FROGS"}, {"QUIZ", "ARE YOU", "A CHAIR?"}, {"DO NOT", "OPEN", "THIS"}};
+void eng_words(void)
+{
+    int i, j, k;
+    for (i = 0; i < NPOP; i++) {
+        int same = 1;
+        for (j = 0; j < 3; j++) for (k = 0; k <= LETTERS; k++) { if (P[i].w[j][k] != OLDW[i][j][k]) same = 0; if (!OLDW[i][j][k]) break; }
+        if (same) for (j = 0; j < 3; j++) for (k = 0; k <= LETTERS; k++) P[i].w[j][k] = FACTORY[i].w[j][k];
+    }
+}
 static float SRe = 44100.f, left_; static uint32_t rnd = 1; static uint8_t pos;
 
 static void crash_(void);

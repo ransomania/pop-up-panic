@@ -216,7 +216,7 @@ static uint32_t app_audio_done(uint32_t all)
 #include "ota.c"
 #include "ota_hw.c"
 static uint8_t pop_rec[SV_SIZE] POP_POOL;
-static void pop_load(void) { if (flash_ok && !st_read(SV_AT, pop_rec, SV_SIZE)) sv_load(pop_rec); }
+static void pop_load(void) { if (flash_ok && !st_read(SV_AT, pop_rec, SV_SIZE)) sv_load(pop_rec); eng_words(); }
 static void pop_save(void)                              /* erased, written and read back; twice at most */
 {
     uint8_t r[64];

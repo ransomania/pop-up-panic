@@ -238,7 +238,7 @@ static void set_note(int n)
     note = (uint8_t)n; if (P[S.edit].p[at] < NNOTE) change(100 + at)->p[at] = (uint8_t)n; touched = 1; tell("NOTE ", NAME[n]);
 }
 static void pick(int i) { S.edit = (uint8_t)i; at = 0; place = 0; last_edit = -1; if (S.editing) eng_set(i, 1); }
-void ui_loaded(void) { nundo = 0; last_edit = -1; tell("LOADED", ""); }
+void ui_loaded(void) { eng_words(); nundo = 0; last_edit = -1; tell("LOADED", ""); }
 void ui_boot(void) { page = at = note = line = place = held = touched = asking = ui_save = 0; perf = 1; nundo = 0; last_edit = -1; say[0] = 0; say_ms = 0; }
 
 void ui_key(int k, int down)

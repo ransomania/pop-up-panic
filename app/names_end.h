@@ -166,3 +166,5 @@
 #undef egg
 #undef egg_
 #undef egg_run
+#undef OLDW
+#undef eng_words

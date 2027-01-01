@@ -158,3 +158,5 @@
 #define egg pop_egg
 #define egg_ pop_egg_
 #define egg_run pop_egg_run
+#define OLDW pop_OLDW
+#define eng_words pop_eng_words

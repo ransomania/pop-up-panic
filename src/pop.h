@@ -52,6 +52,7 @@ void eng_play(int on);
 void eng_crash(void);
 #define EGG_MS 9500u
 void eng_egg(void);
+void eng_words(void);                                           /* after a load: old first words become the new ones */
 int eng_unlock(int key);                                        /* a white key while it is crashed: 1 right, 0 wrong, 2 unlocked */
 int eng_is_open(int i);
 void eng_set(int i, int open);
