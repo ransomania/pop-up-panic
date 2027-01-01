@@ -124,7 +124,7 @@ void eng_egg(void) { if (S.phase == PH_DEAD && !S.egg) { S.egg = 1; S.boot = 10;
 static void egg_run(uint32_t n)                                 /* its sounds, by the clock its picture uses */
 {
     uint32_t was = S.egg, now, i;
-    egg_ += (float)n * 1000.f / SRe; i = (uint32_t)egg_; egg_ -= (float)i; now = was + i;
+    egg_ += (float)n * 1000.f / SRe * (was < 3700 ? 1.75f : was < 4700 ? 2.f : 1.f); i = (uint32_t)egg_; egg_ -= (float)i; now = was + i;
     for (i = 0; i < 20; i++) if (was < 400 + i * 100 && now >= 400 + i * 100) syn_egg((int)i);
     if (was < 3700 && now >= 3700) syn_egg(20);
     if (was < 4900 && now >= 4900) syn_egg(21);

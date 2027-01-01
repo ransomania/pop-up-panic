@@ -50,7 +50,7 @@ void eng_boot(float rate, uint32_t seed);
 void eng_run(float *l, float *r, uint32_t n);
 void eng_play(int on);
 void eng_crash(void);
-#define EGG_MS 9500u
+#define EGG_MS 7086u                                            /* five seconds: its clock runs fast until the smile */
 void eng_egg(void);
 void eng_words(void);                                           /* after a load: old first words become the new ones */
 int eng_unlock(int key);                                        /* a white key while it is crashed: 1 right, 0 wrong, 2 unlocked */
