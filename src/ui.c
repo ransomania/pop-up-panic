@@ -104,6 +104,7 @@ static void desk(void)
     else if (S.danger) { b[0] = 0; cat(b, "CRASH IN "); num(b, S.danger); cat(b, S.danger == 1 ? " BAR" : " BARS"); foot(b, FOOTRED, WHITE); }
     else foot(!S.on ? "PRESS PLAY" : S.nopen ? "" : "SO QUIET...", NAVY, YELLOW);
 }
+static uint32_t nope_ms;
 static void blue(void)                                          /* the crash: a key code, and the four keys that undo it */
 {
     char b[24] = ""; int i;
@@ -112,7 +113,7 @@ static void blue(void)                                          /* the crash: a 
     text(3, 47, "YOUR KEY CODE:", WHITE); text(3, 57, CODE[S.code % NCODE][0], YELLOW); text(3, 66, CODE[S.code % NCODE][1], YELLOW);
     text(3, 78, "TO UNLOCK, PRESS", WHITE);
     for (i = 0; i < 4; i++) { b[0] = 0; num(b, S.want[i] + 1); if (i < S.got) rect(1 + i * 30, 87, 28, 18, YELLOW); big_(15 + i * 30, 88, b, i < S.got ? BLUE : WHITE); }
-    b[0] = 0; if (S.wrong) { cat(b, S.got ? "TRIES LEFT: " : "START AGAIN! LEFT: "); num(b, TRIES - S.wrong); } else if (!(S.boot >> 3 & 1)) { cat(b, "BLAME "); cat(b, S.nopen ? P[S.open[S.nopen - 1]].w[0] : "NOBODY"); } else { cat(b, "ERROR: "); cat(b, ERROR_[S.error % NERROR]); }
+    b[0] = 0; if (nope_ms && now_ - nope_ms < 700u) cat(b, "NOPE!"); else if (S.wrong) { cat(b, S.got ? "TRIES LEFT: " : "START AGAIN! LEFT: "); num(b, TRIES - S.wrong); } else if (!(S.boot >> 3 & 1)) { cat(b, "BLAME "); cat(b, S.nopen ? P[S.open[S.nopen - 1]].w[0] : "NOBODY"); } else { cat(b, "ERROR: "); cat(b, ERROR_[S.error % NERROR]); }
     text(3, 110, b, WHITE);
 }
 static void boot(void)                                          /* starting up: a cat eats its way along eight cakes */
@@ -273,6 +274,7 @@ void ui_btn(int b, int down)
     }
     held_ = 0;
     if (!down) return;
+    if (S.phase == PH_CRASH && !asking) { syn_nope(); nope_ms = now_ | 1; return; }   /* no way out but the code, or ten wrong keys */
     if (b == B_PLAY) { eng_play(!S.on); say_ms = now_; return; }
     if (b == B_REC && !S.editing) { eng_crash(); return; }
     if (asking) { asking = 0; if (b == B_SAVE) ui_save = 2; else tell("NOT SAVED", ""); return; }

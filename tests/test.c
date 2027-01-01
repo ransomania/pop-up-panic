@@ -37,7 +37,9 @@ int main(void)
     for (int i = 0; i < 4; i++) tap(W[S.want[i]]);
     OK(S.phase == PH_BOOT); peak = 0; { int i = 0; while (S.phase == PH_BOOT && i < 86 * 20) { run(1); i++; } OK(i > 250 && i < 450); } OK(peak > 0.25f);   /* the start-up tune is heard */ OK(S.phase == PH_PLAY && S.nopen == 1 && S.open[0] == 0); shot("unlocked");
     for (int n = 0; n < NCODE * 4; n++) { int c = S.code; eng_crash(); OK(S.phase == PH_CRASH && S.code != c); char f[8] = "code0"; f[4] += S.code; if (n & 1) S.boot = 8; shot(f); eng_play(0); }
-    ui_btn(B_REC, 1); run(86 * 120); OK(S.phase == PH_CRASH); ui_btn(B_PLAY, 1); OK(S.phase == PH_PLAY && !S.on);   /* PLAY is the way out */
+    ui_btn(B_REC, 1); run(86 * 120); OK(S.phase == PH_CRASH);
+    for (int b = 0; b < B_COUNT; b++) { run(60); peak = 0; ui_btn(b, 1); ui_btn(b, 0); run(30); OK(S.phase == PH_CRASH && S.on && !S.wrong && !S.got && !ui_save && peak > 0.15f && peak < 0.9f); } shot("nope");   /* every button only says nope */
+    while (S.phase == PH_CRASH) tap(W[S.want[3]]); OK(S.phase == PH_DEAD); ui_btn(B_PLAY, 1); OK(S.phase == PH_PLAY && !S.on);   /* ten wrong, and PLAY is the way out */
     /* ten wrong keys, and right ones are free, then the message until PLAY or the power */
     eng_boot(44100, 7); ui_boot(); ui_btn(B_REC, 1); for (int i = 0; i < 3; i++) tap(W[S.want[i]]); OK(S.got == 3 && !S.wrong); for (int i = 0; i < 9; i++) { tap(W[S.want[0]]); tap(W[S.want[3]]); } OK(S.phase == PH_CRASH && S.wrong == 9); shot("left");
     ui_draw(ms); uint32_t d0 = ms;

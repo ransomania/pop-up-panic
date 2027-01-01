@@ -160,3 +160,5 @@
 #define egg_run pop_egg_run
 #define OLDW pop_OLDW
 #define eng_words pop_eng_words
+#define syn_nope pop_syn_nope
+#define nope_ms pop_nope_ms

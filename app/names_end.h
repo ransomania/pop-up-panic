@@ -168,3 +168,5 @@
 #undef egg_run
 #undef OLDW
 #undef eng_words
+#undef syn_nope
+#undef nope_ms
