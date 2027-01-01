@@ -7,7 +7,7 @@ them, or let them pile up until the whole thing crashes, on the beat, and turns 
 
 It is a music toy. It contains no virus and does nothing to your computer.
 
-**State:** runs in the browser, and there is a test build for the FM-1, not yet tried on a real one. It saves nothing.
+**State:** runs in the browser, and there is a test build for the FM-1, which has run on a real one. It saves nothing yet.
 
 ## What is here
 
