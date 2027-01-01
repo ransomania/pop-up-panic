@@ -143,3 +143,8 @@
 #define big pop_big
 #define big_ pop_big_
 #define BIGFONT pop_BIGFONT
+#define cal_ pop_cal_
+#define dead pop_dead
+#define CALFONT pop_CALFONT
+#define NOTICE pop_NOTICE
+#define PH_DEAD pop_PH_DEAD

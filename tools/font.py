@@ -7,8 +7,10 @@ from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont
 TTF = sys.argv[1] if len(sys.argv) > 1 else "/usr/share/fonts/truetype/liberation/LiberationSerif-Bold.ttf"
 CHARS, MORE, BIG = " ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!?.,'-+%&:", "{}^hybvrxf", "PANIC!0123456789OU-"
-def glyphs(chars, size, up, rows):
-    f = ImageFont.truetype(TTF, size); out = []
+NOTICE = ["Your PC has been", "destroyed.", "Turn the FM-1", "off and on."]   # the message, in Carlito: the shapes of Calibri
+CAL = "".join(sorted(set("".join(NOTICE))))
+def glyphs(chars, size, up, rows, ttf=TTF):
+    f = ImageFont.truetype(ttf, size); out = []
     for c in chars:
         im = Image.new("1", (48, rows)); d = ImageDraw.Draw(im); d.fontmode = "1"
         left = min(0, f.getbbox(c, anchor="ls")[0]); d.text((-left, up), c, font=f, fill=1, anchor="ls")
@@ -23,6 +25,9 @@ Path(__file__).resolve().parent.parent.joinpath("src/font.h").write_text(f"""/* 
 #define CHARS "{q(CHARS)}"
 #define MORE "{q(MORE)}"                                       /* after those: only for the key codes, not for naming */
 #define BIGS "{q(BIG)}"
+#define CALS "{q(CAL)}"                                         /* these from Carlito, (c) 2010-2013 tyPoland Lukasz Dziedzic, SIL OFL 1.1 */
+static const char *const NOTICE[{len(NOTICE)}] = {{{", ".join(f'"{q(l)}"' for l in NOTICE)}}};
 #define ROWS 17
+#define CALROWS 34
 #define BIGROWS 30
-""" + table("FONT", 17, glyphs(CHARS + MORE, 16, 13, 17)) + table("BIGFONT", 30, glyphs(BIG, 34, 26, 30)))
+""" + table("FONT", 17, glyphs(CHARS + MORE, 16, 13, 17)) + table("BIGFONT", 30, glyphs(BIG, 34, 26, 30)) + table("CALFONT", 34, glyphs(CAL, 31, 25, 34, "/usr/share/fonts/truetype/crosextra/Carlito-Regular.ttf")))

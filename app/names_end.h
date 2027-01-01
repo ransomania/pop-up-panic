@@ -147,3 +147,11 @@
 #undef BIGS
 #undef ROWS
 #undef BIGROWS
+#undef cal_
+#undef dead
+#undef CALFONT
+#undef NOTICE
+#undef PH_DEAD
+#undef CALS
+#undef CALROWS
+#undef PRESSES

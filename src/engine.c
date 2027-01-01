@@ -61,14 +61,16 @@ static void crash_(void)                                        /* never the sam
     S.code = (uint8_t)((S.code + 1 + eng_random(NCODE - 1)) % NCODE); S.got = 0;
     for (i = 0; i < 4; i++) do { S.want[i] = (uint8_t)eng_random(16); for (k = 0; k < i && S.want[k] != S.want[i]; k++) {} } while (k < i);
     S.error = (uint8_t)((S.error + 1 + eng_random(NERROR - 1)) % NERROR);
-    syn_boom(); S.phase = PH_CRASH; S.boot = 0; S.danger = 0;
+    syn_boom(); S.phase = PH_CRASH; S.boot = 0; S.presses = 0; S.danger = 0;
 }
 int eng_unlock(int key)
 {
     static const float UP[4] = {392.f, 493.9f, 587.3f, 784.f};
     if (S.phase != PH_CRASH) return 0;
-    if (key != S.want[S.got]) { S.got = 0; syn_blip(70, 0.35f, 0.25f); syn_blip(74, 0.35f, 0.25f); return 0; }
-    syn_chime(UP[S.got]); if (++S.got < 4) return 1;
+    S.presses++;
+    if (key != S.want[S.got]) { S.got = 0; syn_blip(70, 0.35f, 0.25f); syn_blip(74, 0.35f, 0.25f); }
+    else { syn_chime(UP[S.got]); S.got++; }
+    if (S.got < 4) { if (S.presses >= PRESSES) { S.phase = PH_DEAD; syn_boom(); } return S.got != 0; }
     S.phase = PH_BOOT; S.wait = 3; S.boot = 0; pos = 0;         /* two bars of starting up, then there is the cake */
     return 2;
 }
@@ -83,6 +85,7 @@ static void bar(void)                                           /* at each bar's
 static void tick(void)
 {
     int step = pos, k; float wild; pos = (uint8_t)((pos + 1) & 15);
+    if (S.phase == PH_DEAD) return;
     if (S.phase != PH_PLAY) {
         if (S.phase == PH_CRASH) { if ((step & 3) == 0) { syn_blip(110, 0.04f, 0.05f); S.boot++; } return; }   /* locked until the four keys are pressed, or PLAY stops it */
         if (step == 0) S.wait--;
