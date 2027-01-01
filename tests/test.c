@@ -7,7 +7,7 @@
 static float L[512], R[512]; static uint32_t ms; static float peak; static double sum; static long ns;
 #define OK(c) do { if (!(c)) { printf("FAIL line %d: %s\n", __LINE__, #c); exit(1); } } while (0)
 static void run(int blocks) { while (blocks--) { eng_run(L, R, 512); for (int i = 0; i < 512; i++) { float a = L[i] < 0 ? -L[i] : L[i]; OK(a <= 1.f); if (a > peak) peak = a; sum += a * a; ns++; } ms += 12; } }
-static void shot(const char *n) { char f[64]; ui_draw(ms); snprintf(f, 64, "build/%s.ppm", n); FILE *o = fopen(f, "wb"); fprintf(o, "P6 120 120 255\n"); for (int i = 0; i < SCR * SCR; i++) { uint32_t c = PAL[fb[i]]; fputc(c >> 16, o); fputc(c >> 8, o); fputc(c, o); } fclose(o); }
+static void shot(const char *n) { char f[64]; ui_draw(ms); snprintf(f, 64, "build/%s.ppm", n); FILE *o = fopen(f, "wb"); fprintf(o, "P6 240 240 255\n"); for (int i = 0; i < PIX * PIX; i++) { uint32_t c = PAL[fb[i]]; fputc(c >> 16, o); fputc(c >> 8, o); fputc(c, o); } fclose(o); }
 static void sane(void)
 {
     OK(S.nopen <= NPOP); for (int i = 0; i < S.nopen; i++) for (int k = i + 1; k < S.nopen; k++) OK(S.open[i] != S.open[k]);
@@ -19,6 +19,7 @@ int main(void)
 {
     eng_boot(44100, 7); ui_boot(); shot("start");
     for (int i = 0; i < NERROR; i++) { OK(strlen(ERROR_[i]) <= 12); OK(!strncmp(ERROR_[i], "0X", 2) && strspn(ERROR_[i] + 2, "0123456789ABCDEF") == strlen(ERROR_[i]) - 2); }   /* real hex */
+    { int ink = 0; for (int i = 0; i < PIX * 20; i++) ink += fb[i] == 22; OK(ink > 300); }   /* white letters along the top of the desktop */
     int crashes = 0, was = 0, boots = 0, code = -1; ui_btn(B_PLAY, 1);
     for (int i = 0; i < 86 * 240; i++) { run(1); if (S.phase != was) { was = S.phase; if (was == PH_CRASH) { crashes++; OK(S.error != code); code = S.error; if (crashes == 1) shot("crash"); } if (was == PH_BOOT) { boots++; run(60); if (boots == 1) shot("boot"); } } if (S.danger == 2 && !crashes) shot("danger"); sane(); }
     printf("four minutes: %d crashes, %d reboots, peak %.2f, level %.3f\n", crashes, boots, peak, sum / ns); OK(crashes >= 3 && boots >= crashes - 1);

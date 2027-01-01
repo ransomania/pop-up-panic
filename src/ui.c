@@ -2,7 +2,7 @@
  * The FM-1's panel and its screen. */
 #include "pop.h"
 #include "font.h"
-uint8_t fb[SCR * SCR] POP_POOL, led_key[27], led_btn[B_COUNT], ui_cpu;
+uint8_t fb[PIX * PIX] POP_POOL, led_key[27], led_btn[B_COUNT], ui_cpu;
 const char *ui_build = "BROWSER", *ui_saves = "SAVED";
 const uint32_t PAL[32] = {0x000000, 0x2b1f5c, 0x5a2a7a, 0xa83a78, 0xe2605c, 0xf79a4b, 0xffc95e, 0xfff0b0, 0x1c5a86, 0x164870, 0x3f86b4, 0x3a1f4d, 0x7a3560,
     0x1f4a3c, 0xd9b8d0, 0xff5a2a, 0x2c2350, 0xc22f25, 0x14705d, 0x8a4b00, 0xffcf33, 0xf6f0df, 0xffffff, 0xcfc6e6, 0xc9bfdf, 0xdfd8ea, 0x1238c8, 0x7a1420, 0xa5262a, 0xb3261e, 0xa996ea, 0};
@@ -27,23 +27,33 @@ static int glyph(char c) { int i; for (i = 0; CHARS[i]; i++) if (CHARS[i] == c) 
 /* ---- dots ---- */
 static void rect(int x, int y, int w, int h, int c)
 {
-    int i, j; for (j = y < 0 ? 0 : y; j < y + h && j < SCR; j++) for (i = x < 0 ? 0 : x; i < x + w && i < SCR; i++) fb[j * SCR + i] = (uint8_t)c;
+    int i, j, a = 2 * (x < 0 ? 0 : x), b = 2 * (x + w > SCR ? SCR : x + w), e = 2 * (y + h > SCR ? SCR : y + h);
+    for (j = 2 * (y < 0 ? 0 : y); j < e; j++) for (i = a; i < b; i++) fb[j * PIX + i] = (uint8_t)c;
 }
 static void frame(int x, int y, int w, int h, int c) { rect(x, y, w, 1, c); rect(x, y + h - 1, w, 1, c); rect(x, y, 1, h, c); rect(x + w - 1, y, 1, h, c); }
-static void text_(int x, int y, const char *s, int c, int k)
+static int clip_ = PIX;                                         /* letters stop here */
+static int wide(const char *s) { int w = 0; for (; *s; s++) w += FONT[glyph(*s)].w; return w; }
+static void dots(int x, int y, const uint32_t *r, int rows, int c)
 {
-    int r, b; for (; *s; s++, x += 6 * k) { const uint8_t *g = FONT[glyph(*s)]; for (r = 0; r < 7; r++) for (b = 0; b < 5; b++) if (g[r] >> (4 - b) & 1) rect(x + b * k, y + r * k, k, k, c); }
+    int i, j; for (j = 0; j < rows; j++) { uint32_t b = r[j]; if (y + j < 0 || y + j >= PIX) continue; for (i = x; b; i++, b <<= 1) if (b >> 31 && i >= 0 && i < clip_) fb[(y + j) * PIX + i] = (uint8_t)c; }
 }
-static void text(int x, int y, const char *s, int c) { text_(x, y, s, c, 1); }
-static void mid(int x, int y, const char *s, int c) { text(x - len_(s) * 3 + 1, y, s, c); }
-static void right(int x, int y, const char *s, int c) { text(x - len_(s) * 6 + 1, y, s, c); }
+static void type(int x, int y, const char *s, int c) { for (; *s; s++) { const int g = glyph(*s); dots(x, y, FONT[g].r, ROWS, c); x += FONT[g].w; } }   /* in pixels */
+static int big(char c) { int i; for (i = 0; BIGS[i]; i++) if (BIGS[i] == c) return i; return 0; }
+static void big_(int x, int y, const char *s, int c)            /* round x, in dots */
+{
+    const char *p; int w = 0; for (p = s; *p; p++) w += BIGFONT[big(*p)].w;
+    for (x = 2 * x - w / 2; *s; s++) { dots(x, 2 * y, BIGFONT[big(*s)].r, BIGROWS, c); x += BIGFONT[big(*s)].w; }
+}
+static void text(int x, int y, const char *s, int c) { type(2 * x, 2 * y, s, c); }
+static void mid(int x, int y, const char *s, int c) { type(2 * x - wide(s) / 2, 2 * y, s, c); }
+static void right(int x, int y, const char *s, int c) { type(2 * x - wide(s), 2 * y, s, c); }
 
 /* ---- the desktop ---- */
 static void icon(int x, int y, const uint16_t *rows, const char *name)
 {
     int j, i; for (j = 0; j < 10; j++) for (i = 0; i < 14; i++) if (rows[j] >> (13 - i) & 1) rect(x + i, y + j, 1, 1, WHITE);
-    x += 7; for (j = -1; j < 2; j++) for (i = -1; i < 2; i++) mid(x + i, y + 12 + j, name, 1);
-    mid(x, y + 12, name, WHITE);
+    x += 7; for (j = -1; j < 2; j++) for (i = -1; i < 2; i++) type(2 * x - wide(name) / 2 + i, 2 * y + 23 + j, name, 1);
+    type(2 * x - wide(name) / 2, 2 * y + 23, name, WHITE);
 }
 static void wallpaper(void)
 {
@@ -76,8 +86,8 @@ static void window(int i)
     for (s = 0; s < 36; s++) { rect(x + 69, y + 2 + s, 1, 1, NAVY); } rect(x + 2, y + 36, 68, 2, NAVY); rect(x + 69, y + 2, 2, 35, NAVY);
     rect(x, y, 69, 36, NAVY); rect(x + 1, y + 1, 67, 34, hit ? WHITE : PAPER); rect(x + 1, y + 1, 67, 9, c);
     rect(x + 57, y + 1, 11, 9, YELLOW); num(b, i + 1);
-    if (i < 9) mid(x + 63, y + 2, b, NAVY); else { rect(x + 58, y + 2, 1, 7, NAVY); b[0] = b[1]; b[1] = 0; text(x + 61, y + 2, b, NAVY); }
-    text(x + 2, y + 2, p->w[0], WHITE); mid(x + 34, y + 12, p->w[1], NAVY); mid(x + 34, y + 21, p->w[2], c);
+    mid(x + 62, y + 1, b, NAVY);
+    clip_ = 2 * (x + 57); text(x + 2, y + 1, p->w[0], WHITE); clip_ = 2 * (x + 68); mid(x + 34, y + 11, p->w[1], NAVY); mid(x + 34, y + 20, p->w[2], c); clip_ = PIX;
     for (s = 0; s < STEPS; s++) { if (S.on && s == S.step) rect(x + 2 + s * 4, y + 30, 4, 4, NAVY); rect(x + 3 + s * 4, y + 31, 2, 2, p->p[s] < NNOTE ? c : DOTS); }
 }
 static void foot(const char *s, int bg, int ink) { rect(0, 110, SCR, 10, bg); mid(60, 111, s, ink); }
@@ -95,11 +105,11 @@ static void desk(void)
 static void blue(void)                                          /* the crash: a key code, and the four keys that undo it */
 {
     char b[24] = ""; int i;
-    rect(0, 0, SCR, SCR, BLUE); rect(6, 3, 108, 18, WHITE); text_(24, 5, "PANIC!", BLUE, 2);
+    rect(0, 0, SCR, SCR, BLUE); rect(6, 3, 108, 18, WHITE); big_(60, 4, "PANIC!", BLUE);
     num(b, S.nopen); cat(b, S.nopen == 1 ? " POP-UP LOCKED" : " POP-UPS LOCKED"); text(3, 26, b, WHITE); text(3, 35, "YOUR COMPUTER!", WHITE);
     text(3, 47, "YOUR KEY CODE:", WHITE); text(3, 57, CODE[S.code % NCODE][0], YELLOW); text(3, 66, CODE[S.code % NCODE][1], YELLOW);
     text(3, 78, "TO UNLOCK, PRESS", WHITE);
-    for (i = 0; i < 4; i++) { b[0] = 0; num(b, S.want[i] + 1); if (i < S.got) rect(1 + i * 30, 87, 28, 18, YELLOW); text_(15 + i * 30 - len_(b) * 6 + 1, 89, b, i < S.got ? BLUE : WHITE, 2); }
+    for (i = 0; i < 4; i++) { b[0] = 0; num(b, S.want[i] + 1); if (i < S.got) rect(1 + i * 30, 87, 28, 18, YELLOW); big_(15 + i * 30, 88, b, i < S.got ? BLUE : WHITE); }
     b[0] = 0; if (S.wait > 2) { cat(b, "BLAME "); cat(b, S.nopen ? P[S.open[S.nopen - 1]].w[0] : "NOBODY"); } else { cat(b, "ERROR: "); cat(b, ERROR_[S.error % NERROR]); }
     text(3, 110, b, WHITE);
 }
@@ -122,7 +132,7 @@ static void edit_(void)
     if (page == PG_WORDS) {
         static const char *const L[3] = {"TITLE", "LINE 1", "LINE 2"};
         text(6, 16, L[line], c);
-        for (i = 0; i < 3; i++) { int y = 28 + i * 15; if (i == line) rect(4, y - 3, 112, 13, WHITE); text_(6, y, p->w[i], i == line ? NAVY : VOLC2, 1); if (i == line) rect(6 + place * 6, y + 8, 5, 2, 17); }
+        for (i = 0; i < 3; i++) { int y = 28 + i * 15; if (i == line) rect(4, y - 3, 112, 13, WHITE); text(6, y - 1, p->w[i], i == line ? NAVY : VOLC2); if (i == line) { char t[LETTERS + 1]; int k, w; for (k = 0; k < place && p->w[i][k]; k++) t[k] = p->w[i][k]; t[k] = 0; w = wide(t) + (place - k) * 8; rect(6 + w / 2, y + 8, 5, 2, 17); } }
         a[0] = p->w[line][place]; dial(0, "LINE", line == 0 ? "1" : line == 1 ? "2" : "3", line, 0, 2, c); b[0] = 0; num(b, place + 1); dial(1, "SPOT", b, place, 0, LETTERS - 1, c);
         dial(2, "CHAR", !a[0] || a[0] == ' ' ? "-" : a, glyph(a[0]), 0, (int)sizeof(CHARS) - 2, c);
     } else {

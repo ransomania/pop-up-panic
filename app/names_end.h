@@ -126,7 +126,6 @@
 #undef tell
 #undef tell_n
 #undef text
-#undef text_
 #undef tick
 #undef tone
 #undef touched
@@ -138,3 +137,13 @@
 #undef crash_
 #undef CODE
 #undef MORE
+#undef clip_
+#undef wide
+#undef dots
+#undef type
+#undef big
+#undef big_
+#undef BIGFONT
+#undef BIGS
+#undef ROWS
+#undef BIGROWS

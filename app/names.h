@@ -126,7 +126,6 @@
 #define tell pop_tell
 #define tell_n pop_tell_n
 #define text pop_text
-#define text_ pop_text_
 #define tick pop_tick
 #define tone pop_tone
 #define touched pop_touched
@@ -137,3 +136,10 @@
 #define ERROR_ pop_ERROR_
 #define crash_ pop_crash_
 #define CODE pop_CODE
+#define clip_ pop_clip_
+#define wide pop_wide
+#define dots pop_dots
+#define type pop_type
+#define big pop_big
+#define big_ pop_big_
+#define BIGFONT pop_BIGFONT
