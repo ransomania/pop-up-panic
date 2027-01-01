@@ -68,7 +68,8 @@ int eng_unlock(int key)
     static const float UP[4] = {392.f, 493.9f, 587.3f, 784.f};
     if (S.phase != PH_CRASH) return 0;
     S.presses++;
-    if (key != S.want[S.got]) { S.got = 0; syn_blip(70, 0.35f, 0.25f); syn_blip(74, 0.35f, 0.25f); }
+    if (key != S.want[S.got] && key == S.want[0]) { S.got = 1; syn_chime(UP[0]); }   /* starting again from the first is right, not wrong */
+    else if (key != S.want[S.got]) { S.got = 0; syn_blip(70, 0.35f, 0.25f); syn_blip(74, 0.35f, 0.25f); }
     else { syn_chime(UP[S.got]); S.got++; }
     if (S.got < 4) { if (S.presses >= PRESSES) { S.phase = PH_DEAD; S.boot = 0; pos = 0; } return S.got != 0; }
     S.phase = PH_BOOT; S.wait = 3; S.boot = 0; pos = 0;         /* two bars of starting up, then there is the cake */

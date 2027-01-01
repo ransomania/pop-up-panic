@@ -33,7 +33,7 @@ int main(void)
     /* the key code: the right four keys unlock it, a wrong one starts them again, and left alone it stays locked */
     for (int i = 0; i < NCODE; i++) for (int j = 0; j < 2; j++) OK(strlen(CODE[i][j]) <= 19);
     eng_boot(44100, 7); ui_boot(); ui_btn(B_REC, 1); OK(S.phase == PH_CRASH); run(20);
-    tap(W[S.want[0]]); tap(W[S.want[1]]); OK(S.got == 2); shot("code"); tap(W[S.want[0]]); OK(S.got == 0 && S.phase == PH_CRASH);
+    tap(W[S.want[0]]); tap(W[S.want[1]]); OK(S.got == 2); shot("code"); tap(W[S.want[3]]); OK(S.got == 0 && S.phase == PH_CRASH);
     for (int i = 0; i < 4; i++) tap(W[S.want[i]]);
     OK(S.phase == PH_BOOT); peak = 0; { int i = 0; while (S.phase == PH_BOOT && i < 86 * 20) { run(1); i++; } OK(i > 250 && i < 450); } OK(peak > 0.25f);   /* the start-up tune is heard */ OK(S.phase == PH_PLAY && S.nopen == 1 && S.open[0] == 0); shot("unlocked");
     for (int n = 0; n < NCODE * 4; n++) { int c = S.code; eng_crash(); OK(S.phase == PH_CRASH && S.code != c); char f[8] = "code0"; f[4] += S.code; if (n & 1) S.boot = 8; shot(f); eng_play(0); }
@@ -46,6 +46,9 @@ int main(void)
     for (int i = 0; i < 6; i++) tap(W[S.want[1]]);
     for (int i = 0; i < 4; i++) tap(W[S.want[i]]);
     OK(S.phase == PH_BOOT); eng_play(0);
+    /* two right, then from the first again: that is a fresh start, not a wrong key */
+    eng_crash(); tap(W[S.want[0]]); tap(W[S.want[1]]); for (int i = 0; i < 4; i++) tap(W[S.want[i]]);
+    OK(S.phase == PH_BOOT && S.presses == 6); eng_play(0);
     /* the saved record: ours comes back whole; blank, another's or one bit wrong is never loaded */
     { static uint8_t b[SV_SIZE], z[SV_SIZE]; memset(z, 0xFF, sizeof z); OK(sv_what(z) == SV_BLANK && !sv_load(z));
       eng_boot(44100, 7); strcpy(P[3].w[0], "MINE"); P[3].v = 13; S.bpm = 99; sv_pack(b); OK(sv_what(b) == SV_OURS);
