@@ -35,17 +35,19 @@ int main(void)
     enc(2, 9); ok("KNOB 1 is pushiness", pop_S.pushy == 10); enc(3, 100); ok("KNOB 2 is speed", pop_S.bpm == 180);
     for (i = 0; i < 1500; i++) { run(40); if (pop_S.phase != was) { was = pop_S.phase; if (was == 1) { if (!c++) { run(80); shot("build/fm1-crash.ppm"); } { static const unsigned char w[16] = {0, 2, 4, 6, 7, 9, 11, 12, 14, 16, 18, 19, 21, 23, 24, 26}; int k; for (k = 0; k < 4; k++) { int key = w[pop_S.want[k]]; down(key); up(key); } } } } }
     ok("it crashes and starts again", c >= 2); ok("never louder than full", peak < 32768);
-    if (pop_S.phase == 1) { btn(12); btn(12); }
+    if (pop_S.phase == 1) { eng_play(0); btn(12); }
     while (pop_S.phase) run(40);
     btn(6); ok("EDIT", pop_S.editing); { int e = pop_S.edit, at0 = pop_P[e].p[0]; down(0); enc(3, 2); up(0); shot("build/fm1-edit.ppm"); ok("a held step takes KNOB 2's note", pop_P[e].p[0] != 255 && pop_P[e].p[0] != at0); }
     btn(9); btn(7); shot("build/fm1-glo.ppm"); btn(6); ok("EDIT again: done", !pop_S.editing);
     ok("nothing is written without SAVE", !writes);
     /* saving: SAVE waits for a stop, comes back at the next power-on, and nothing else is touched */
 #define POWER() (app_boot_storage(), app_boot_state(), app_frame(fm1_ms += 40))
-    POWER(); ok("a clean FM-1 starts with the silly ones", !memcmp(pop_P, pop_FACTORY, sizeof pop_P));
+    POWER(); ok("a clean FM-1 starts with the ones it came with", !memcmp(pop_P, pop_FACTORY, sizeof pop_P));
     enc(3, -20); btn(12); pop_P[5].v = 13; btn(9); ok("SAVE waits while it plays", !writes && ui_save); btn(12); app_frame(fm1_ms += 40); ok("and saves at the stop", writes > 1 && !ui_save && !strcmp(pop_say, "SAVED!"));
     POWER(); ok("power off and on: it is all still there", pop_P[5].v == 13 && pop_S.bpm == 104);
     writes = 0; POWER(); ok("a power-on writes nothing", !writes);
+    strcpy(pop_P[0].w[0], "FREE CAKE"); strcpy(pop_P[0].w[1], "CLICK"); strcpy(pop_P[0].w[2], "NOW!!"); btn(9); app_frame(fm1_ms += 40); POWER();
+    ok("a save with the old words gets the new ones", !strcmp(pop_P[0].w[0], "WARNING!") && pop_P[5].v == 13);
     /* another firmware's saves: asked about, and left alone unless SAVE is pressed again */
     for (i = 0; i < 4096; i++) nor[0xF9000 + i] = (unsigned char)(i * 7 + 1);
     writes = 0; POWER(); ok("another's saves are not loaded", !memcmp(pop_P, pop_FACTORY, sizeof pop_P)); btn(9); app_frame(fm1_ms += 40); ok("SAVE asks first", pop_asking && !writes); shot("build/fm1-ask.ppm");

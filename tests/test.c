@@ -37,7 +37,12 @@ int main(void)
     for (int i = 0; i < 4; i++) tap(W[S.want[i]]);
     OK(S.phase == PH_BOOT); peak = 0; { int i = 0; while (S.phase == PH_BOOT && i < 86 * 20) { run(1); i++; } OK(i > 250 && i < 450); } OK(peak > 0.25f);   /* the start-up tune is heard */ OK(S.phase == PH_PLAY && S.nopen == 1 && S.open[0] == 0); shot("unlocked");
     for (int n = 0; n < NCODE * 4; n++) { int c = S.code; eng_crash(); OK(S.phase == PH_CRASH && S.code != c); char f[8] = "code0"; f[4] += S.code; if (n & 1) S.boot = 8; shot(f); eng_play(0); }
-    ui_btn(B_REC, 1); run(86 * 120); OK(S.phase == PH_CRASH); ui_btn(B_PLAY, 1); OK(S.phase == PH_PLAY && !S.on);   /* PLAY is the way out */
+    ui_btn(B_REC, 1); run(86 * 120); OK(S.phase == PH_CRASH);
+    for (int b = 0; b < B_COUNT; b++) { run(60); peak = 0; ui_btn(b, 1); ui_btn(b, 0); run(30); OK(S.phase == PH_CRASH && S.on && !S.wrong && !S.got && !ui_save && peak > 0.15f && peak < 0.9f); } shot("nope");   /* every button only says nope */
+    while (S.phase == PH_CRASH) tap(W[S.want[3]]); OK(S.phase == PH_DEAD); run(86 * 20);
+    peak = 0; run(60); OK(peak < 0.01f); ui_btn(B_SAVE, 1); ui_btn(B_SAVE, 0); run(30); OK(peak > 0.15f && peak < 0.9f && S.phase == PH_DEAD); run(200); peak = 0; run(30); OK(peak < 0.01f); tap(W[3]); run(30); OK(peak > 0.15f);   /* the buzzer */
+    ui_btn(B_PLAY, 1); OK(S.phase == PH_PLAY && !S.on);   /* ten wrong, and PLAY is the way out */
+    { static float l[64], r[64]; FILE *o = fopen("build/nope.raw", "wb"); syn_boot(44100); syn_nope(); for (int i = 0; i < 400; i++) { syn_run(l, 64); fwrite(l, 4, 64, o); } fclose(o); syn_boot(44100); (void)r; }
     /* ten wrong keys, and right ones are free, then the message until PLAY or the power */
     eng_boot(44100, 7); ui_boot(); ui_btn(B_REC, 1); for (int i = 0; i < 3; i++) tap(W[S.want[i]]); OK(S.got == 3 && !S.wrong); for (int i = 0; i < 9; i++) { tap(W[S.want[0]]); tap(W[S.want[3]]); } OK(S.phase == PH_CRASH && S.wrong == 9); shot("left");
     ui_draw(ms); uint32_t d0 = ms;
@@ -46,6 +51,10 @@ int main(void)
     for (int i = 0; i < 9; i++) tap(W[S.want[1]]);
     for (int i = 0; i < 4; i++) tap(W[S.want[i]]);
     OK(S.phase == PH_BOOT); eng_play(0);
+    /* a save with the old words: they change, its tune and somebody's own words don't */
+    { pop_t k0 = P[0], k1 = P[1]; strcpy(P[0].w[0], "FREE CAKE"); strcpy(P[0].w[1], "CLICK"); strcpy(P[0].w[2], "NOW!!"); P[0].p[5] = 4;
+      strcpy(P[1].w[0], "YOU WON!"); strcpy(P[1].w[1], "A MILLION"); strcpy(P[1].w[2], "HATS"); ui_loaded();
+      OK(!memcmp(P[0].w, FACTORY[0].w, sizeof P[0].w) && P[0].p[5] == 4); OK(!strcmp(P[1].w[0], "YOU WON!") && !strcmp(P[1].w[2], "HATS")); P[0] = k0; P[1] = k1; }
     /* three buttons held in their order, and only so */
     { static const int B[6][3] = {{B_HOME, B_FX, B_GLO}, {B_FX, B_GLO, B_HOME}, {B_GLO, B_HOME, B_FX}, {B_FX, B_HOME, B_SEQ}, {B_FX, B_FX, B_GLO}, {B_HOME, B_GLO, B_FX}};
       eng_crash(); while (S.phase == PH_CRASH) tap(W[S.want[3]]);
@@ -53,7 +62,9 @@ int main(void)
       ui_btn(B_FX, 1); ui_btn(B_FX, 0); ui_btn(B_HOME, 1); ui_btn(B_GLO, 1); OK(!S.egg); ui_btn(B_HOME, 0); ui_btn(B_GLO, 0);
       ui_btn(B_FX, 1); ui_btn(B_HOME, 1); ui_btn(B_GLO, 1); OK(S.egg); ui_btn(B_GLO, 0); ui_btn(B_HOME, 0); ui_btn(B_FX, 0); OK(S.egg);
       static const int T[6] = {1500, 2600, 3350, 4000, 5000, 6900}; peak = 0; for (int i = 0; i < 6; i++) { while (S.egg < T[i]) run(1); char f[8] = "egg0"; f[3] += i; shot(f); } OK(peak > 0.2f);
-      int i = 0; while (S.egg && i++ < 900) run(1); OK(!S.egg && S.phase == PH_DEAD);
+      while (S.egg) run(1);
+      { uint32_t n = 0; ui_btn(B_FX, 1); ui_btn(B_HOME, 1); ui_btn(B_GLO, 1); OK(S.egg); while (S.egg && n < 441000) { static float l[64], r[64]; eng_run(l, r, 64); n += 64; } OK(n > 4900 * 44.1 && n < 5100 * 44.1); }
+      ui_btn(B_GLO, 0); ui_btn(B_HOME, 0); ui_btn(B_FX, 0); int i = 0; while (S.egg && i++ < 900) run(1); OK(!S.egg && S.phase == PH_DEAD);
       ui_turn(K_PRESETS, 1); OK(!S.egg); ui_mouse = 1; ui_turn(K_1, 1); ui_turn(K_SELECT, 1); OK(!S.egg); ui_turn(K_PRESETS, -1); OK(S.egg); ui_mouse = 0;   /* with a mouse only */ ui_btn(B_PLAY, 1); OK(S.phase == PH_PLAY); ui_btn(B_FX, 1); ui_btn(B_HOME, 1); ui_btn(B_GLO, 1); OK(!S.egg); eng_play(0); eng_set(0, 1); }
     /* two right, then from the first again: that is a fresh start, not a wrong key */
     eng_crash(); tap(W[S.want[0]]); tap(W[S.want[1]]); for (int i = 0; i < 4; i++) tap(W[S.want[i]]);
@@ -73,7 +84,7 @@ int main(void)
     ui_key(W[2], 1); OK(P[4].p[2] == 5); ui_turn(K_2, 2); ui_key(W[2], 0); OK(P[4].p[2] == 7); ui_btn(B_FX, 1); OK(P[4].p[2] == 5);
     ui_btn(B_LFO, 1); for (int i = 0; i < 16; i++) OK(P[4].p[i] == REST); ui_btn(B_FX, 1); OK(P[4].p[0] == 0);
     ui_turn(K_3, 1); ui_turn(K_3, 1); OK(P[4].o == 2); ui_btn(B_FX, 1); OK(P[4].o == 0);
-    ui_turn(K_ALGO, 1); shot("shape"); ui_turn(K_ALGO, 1); ui_turn(K_3, 1); OK(!strcmp(P[4].w[0], "CIG SALE")); ui_turn(K_2, 8); ui_turn(K_3, 3); OK(!strcmp(P[4].w[0], "CIG SALEC")); shot("words"); ui_btn(B_SEL, 1); OK(!memcmp(&P[4], &FACTORY[4], 51));
+    ui_turn(K_ALGO, 1); shot("shape"); ui_turn(K_ALGO, 1); ui_turn(K_3, 1); OK(!strcmp(P[4].w[0], "DRITICAL")); ui_turn(K_2, 8); ui_turn(K_3, 3); OK(!strcmp(P[4].w[0], "DRITICALC")); shot("words"); ui_btn(B_SEL, 1); OK(!memcmp(&P[4], &FACTORY[4], 51));
     ui_btn(B_PLAY, 1); for (int i = 0; i < 86 * 60; i++) { run(1); OK(S.phase == PH_PLAY); } ui_btn(B_EDIT, 1); OK(!S.editing);
     /* every sound at every extreme */
     for (int v = 0; v < 16; v++) for (int o = -2; o <= 2; o += 2) for (int n = 0; n <= 10; n += 5) for (int b = -12; b <= 12; b += 12) { P[0].v = v; P[0].o = o; P[0].n = n; P[0].b = b; P[0].l = 10; eng_hear(0, 9); eng_hear(0, 0); run(12); }

@@ -50,8 +50,9 @@ void eng_boot(float rate, uint32_t seed);
 void eng_run(float *l, float *r, uint32_t n);
 void eng_play(int on);
 void eng_crash(void);
-#define EGG_MS 9500u
+#define EGG_MS 7086u                                            /* five seconds: its clock runs fast until the smile */
 void eng_egg(void);
+void eng_words(void);                                           /* after a load: old first words become the new ones */
 int eng_unlock(int key);                                        /* a white key while it is crashed: 1 right, 0 wrong, 2 unlocked */
 int eng_is_open(int i);
 void eng_set(int i, int open);
@@ -63,6 +64,8 @@ void syn_note(const pop_t *p, int note, float wild);
 void syn_cake(int cakes);                                       /* the start-up tune: the chord after so many cakes, 1 to 8 */
 void syn_alarm(int n);                                          /* the message's: 0 to 7 a toy fire engine falling asleep, 8 the cat */
 void syn_egg(int what);                                         /* 0 to 19 a cake lands, 20 the gulp, 21 a very happy cat */
+void syn_nope(void);
+void syn_buzz(void);
 void syn_boom(void);
 void syn_blip(float hz, float s, float vol);
 void syn_chime(float hz);                                       /* a bell, as loud as the tune */

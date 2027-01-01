@@ -104,6 +104,7 @@ static void desk(void)
     else if (S.danger) { b[0] = 0; cat(b, "CRASH IN "); num(b, S.danger); cat(b, S.danger == 1 ? " BAR" : " BARS"); foot(b, FOOTRED, WHITE); }
     else foot(!S.on ? "PRESS PLAY" : S.nopen ? "" : "SO QUIET...", NAVY, YELLOW);
 }
+static uint32_t nope_ms;
 static void blue(void)                                          /* the crash: a key code, and the four keys that undo it */
 {
     char b[24] = ""; int i;
@@ -112,7 +113,7 @@ static void blue(void)                                          /* the crash: a 
     text(3, 47, "YOUR KEY CODE:", WHITE); text(3, 57, CODE[S.code % NCODE][0], YELLOW); text(3, 66, CODE[S.code % NCODE][1], YELLOW);
     text(3, 78, "TO UNLOCK, PRESS", WHITE);
     for (i = 0; i < 4; i++) { b[0] = 0; num(b, S.want[i] + 1); if (i < S.got) rect(1 + i * 30, 87, 28, 18, YELLOW); big_(15 + i * 30, 88, b, i < S.got ? BLUE : WHITE); }
-    b[0] = 0; if (S.wrong) { cat(b, S.got ? "TRIES LEFT: " : "START AGAIN! LEFT: "); num(b, TRIES - S.wrong); } else if (!(S.boot >> 3 & 1)) { cat(b, "BLAME "); cat(b, S.nopen ? P[S.open[S.nopen - 1]].w[0] : "NOBODY"); } else { cat(b, "ERROR: "); cat(b, ERROR_[S.error % NERROR]); }
+    b[0] = 0; if (nope_ms && now_ - nope_ms < 700u) cat(b, "NOPE!"); else if (S.wrong) { cat(b, S.got ? "TRIES LEFT: " : "START AGAIN! LEFT: "); num(b, TRIES - S.wrong); } else if (!(S.boot >> 3 & 1)) { cat(b, "BLAME "); cat(b, S.nopen ? P[S.open[S.nopen - 1]].w[0] : "NOBODY"); } else { cat(b, "ERROR: "); cat(b, ERROR_[S.error % NERROR]); }
     text(3, 110, b, WHITE);
 }
 static void boot(void)                                          /* starting up: a cat eats its way along eight cakes */
@@ -124,7 +125,7 @@ static void boot(void)                                          /* starting up: 
     big_(60, 36, "POP-UP", WHITE); big_(60, 52, "PANIC!", YELLOW); mid(60, 70, "CAKE EDITION", WHITE);
     for (i = 0; i < 8; i++) { int cx = 15 + i * 13; if (S.boot > i * 4) continue;   /* eaten as its chord plays */
         rect(cx, 95, 8, 7, 7); rect(cx, 95, 8, 2, 4); rect(cx, 98, 8, 1, 17); rect(cx + 3, 92, 2, 3, 17); }
-    for (j = 0; j < 10; j++) for (i = 0; i < 14; i++) if (CATS[j] >> (13 - i) & 1) rect(x + i, y + j, 1, 1, WHITE);
+    for (j = 0; j < 10; j++) for (i = 0; i < 14; i++) if (CATS[j] >> i & 1) rect(x + i, y + j, 1, 1, WHITE);   /* facing the cakes */
     mid(60, 107, "STARTING UP...", SMOKE);
 }
 static void egg(void)                                           /* twenty cakes, one cat, one mouthful */
@@ -238,7 +239,7 @@ static void set_note(int n)
     note = (uint8_t)n; if (P[S.edit].p[at] < NNOTE) change(100 + at)->p[at] = (uint8_t)n; touched = 1; tell("NOTE ", NAME[n]);
 }
 static void pick(int i) { S.edit = (uint8_t)i; at = 0; place = 0; last_edit = -1; if (S.editing) eng_set(i, 1); }
-void ui_loaded(void) { nundo = 0; last_edit = -1; tell("LOADED", ""); }
+void ui_loaded(void) { eng_words(); nundo = 0; last_edit = -1; tell("LOADED", ""); }
 void ui_boot(void) { page = at = note = line = place = held = touched = asking = ui_save = 0; perf = 1; nundo = 0; last_edit = -1; say[0] = 0; say_ms = 0; }
 
 void ui_key(int k, int down)
@@ -248,6 +249,7 @@ void ui_key(int k, int down)
     for (i = 0; i < 16; i++) if (WHITEK[i] == k) w = i;
     for (i = 0; i < 11; i++) if (BLACKK[i] == k) b = i;
     if (S.phase == PH_CRASH) { if (w >= 0 && down) eng_unlock(w); return; }
+    if (S.phase == PH_DEAD && down && !S.egg) syn_buzz();
     if (S.phase != PH_PLAY) return;
     if (w >= 0 && !S.editing) {
         if (!down) return;
@@ -268,11 +270,13 @@ void ui_btn(int b, int down)
     static const uint8_t THREE[3] = {B_FX, B_HOME, B_GLO};
     pop_t *p; int i, n;
     if (S.phase == PH_DEAD && b != B_PLAY) {
-        if (down && b == THREE[held_]) { if (++held_ == 3) { held_ = 0; eng_egg(); } } else held_ = down && b == THREE[0];
+        if (down && b == THREE[held_]) { if (++held_ == 3) { held_ = 0; eng_egg(); return; } } else held_ = down && b == THREE[0];
+        if (down && !S.egg) syn_buzz();
         return;
     }
     held_ = 0;
     if (!down) return;
+    if (S.phase == PH_CRASH && !asking) { syn_nope(); nope_ms = now_ | 1; return; }   /* no way out but the code, or ten wrong keys */
     if (b == B_PLAY) { eng_play(!S.on); say_ms = now_; return; }
     if (b == B_REC && !S.editing) { eng_crash(); return; }
     if (asking) { asking = 0; if (b == B_SAVE) ui_save = 2; else tell("NOT SAVED", ""); return; }
