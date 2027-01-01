@@ -162,3 +162,7 @@
 #define eng_words pop_eng_words
 #define syn_nope pop_syn_nope
 #define nope_ms pop_nope_ms
+#define NOPE pop_NOPE
+#define sample_ pop_sample_
+#define said_ pop_said_
+#define saying_ pop_saying_

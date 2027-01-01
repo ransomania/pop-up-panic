@@ -170,3 +170,8 @@
 #undef eng_words
 #undef syn_nope
 #undef nope_ms
+#undef NOPE
+#undef sample_
+#undef said_
+#undef saying_
+#undef NNOPE

@@ -6,6 +6,9 @@ enum { SINE, TRI, SQUARE, SAW, NOISE };
 enum { NOFILT, LOW, BAND, HIGH };
 typedef struct { float ph, f, df, a, da, up, dup, vol, k, lo, bp; int32_t wait, left; uint8_t type, filt, live; } voice_t;
 static voice_t V[NV];
+#include "nope.h"
+static signed char sample_[NNOPE + 1] POP_POOL;                   /* (the sound reads it from here, never from the flash) */
+static float said_; static uint8_t saying_;
 static float SR = 44100.f, env_, dc_, dcx_;
 static uint32_t nz = 0x9E3779B9u;
 static struct { float len, vol, bend; } mod;
@@ -31,7 +34,7 @@ static inline __attribute__((always_inline)) float sin_(float p)   /* p in turns
 }
 static inline __attribute__((always_inline)) float hiss_(void) { nz ^= nz << 13; nz ^= nz >> 17; nz ^= nz << 5; return (float)(int32_t)nz * (1.f / 2147483648.f); }
 
-void syn_boot(float rate) { int i; SR = rate; for (i = 0; i < NV; i++) V[i].live = 0; env_ = dc_ = dcx_ = 0; mod.len = mod.vol = mod.bend = 1.f; }
+void syn_boot(float rate) { int i; SR = rate; for (i = 0; i < NV; i++) V[i].live = 0; for (i = 0; i < NNOPE; i++) sample_[i] = NOPE[i]; sample_[NNOPE] = 0; saying_ = 0; env_ = dc_ = dcx_ = 0; mod.len = mod.vol = mod.bend = 1.f; }
 
 static voice_t *take(void)                                      /* a free one, else the quietest */
 {
@@ -90,12 +93,7 @@ void syn_note(const pop_t *p, int note, float wild)
 void syn_boom(void) { tone(0, 900, 1.6f, SAW, 0.35f, 30, LOW, 2400); tone(0, 110, 2.f, SINE, 0.9f, 28, 0, 0); tone(0, 100, 1.2f, NOISE, 0.6f, 0, LOW, 1800); }
 void syn_blip(float hz, float s, float vol) { tone(0, hz, s, SQUARE, vol, 0, 0, 0); }
 
-void syn_nope(void)                                             /* "nope!": a hum, a falling oh, lips shut, a little puff */
-{
-    tone(0, 230, 0.09f, TRI, 0.3f, 270, 0, 0);
-    tone(0.06f, 270, 0.3f, SAW, 0.5f, 150, LOW, 620); tone(0.06f, 270, 0.26f, TRI, 0.4f, 150, 0, 0);
-    tone(0.31f, 100, 0.05f, NOISE, 0.35f, 0, LOW, 900); tone(0.31f, 170, 0.05f, SINE, 0.4f, 80, 0, 0);
-}
+void syn_nope(void) { said_ = 0; saying_ = 1; }                 /* "nope!", said out loud; again from the start if it is already saying it */
 void syn_chime(float hz) { tone(0, hz, 0.9f, TRI, 0.4f, 0, 0, 0); tone(0, hz * 2, 0.6f, SINE, 0.18f, 0, 0, 0); tone(0, hz / 2, 0.7f, TRI, 0.16f, 0, 0, 0); }
 
 void syn_alarm(int n)                                           /* soft, and it ends: silly, not frightening */
@@ -143,6 +141,11 @@ POP_HOT void syn_run(float *out, uint32_t n)
             v->a *= v->da; v->ph += d; v->f *= v->df; if (v->ph >= 1.f) v->ph -= 1.f;
             if (--v->left <= 0) v->live = 0;
         }
+    }
+    for (i = 0; i < n && saying_; i++) {                        /* the voice */
+        const int at = (int)said_; const float f = said_ - (float)at;
+        out[i] += ((float)sample_[at] * (1.f - f) + (float)sample_[at + 1] * f) * (0.6f / 127.f);
+        said_ += 11025.f / SR; if (said_ >= (float)NNOPE) saying_ = 0;
     }
     for (i = 0; i < n; i++) {                                   /* never louder than it should be, however many are open */
         float x = out[i] * 0.9f, a, g;
