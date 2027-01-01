@@ -175,3 +175,4 @@
 #undef said_
 #undef saying_
 #undef NNOPE
+#undef syn_buzz

@@ -39,7 +39,9 @@ int main(void)
     for (int n = 0; n < NCODE * 4; n++) { int c = S.code; eng_crash(); OK(S.phase == PH_CRASH && S.code != c); char f[8] = "code0"; f[4] += S.code; if (n & 1) S.boot = 8; shot(f); eng_play(0); }
     ui_btn(B_REC, 1); run(86 * 120); OK(S.phase == PH_CRASH);
     for (int b = 0; b < B_COUNT; b++) { run(60); peak = 0; ui_btn(b, 1); ui_btn(b, 0); run(30); OK(S.phase == PH_CRASH && S.on && !S.wrong && !S.got && !ui_save && peak > 0.15f && peak < 0.9f); } shot("nope");   /* every button only says nope */
-    while (S.phase == PH_CRASH) tap(W[S.want[3]]); OK(S.phase == PH_DEAD); ui_btn(B_PLAY, 1); OK(S.phase == PH_PLAY && !S.on);   /* ten wrong, and PLAY is the way out */
+    while (S.phase == PH_CRASH) tap(W[S.want[3]]); OK(S.phase == PH_DEAD); run(86 * 20);
+    peak = 0; run(60); OK(peak < 0.01f); ui_btn(B_SAVE, 1); ui_btn(B_SAVE, 0); run(30); OK(peak > 0.15f && peak < 0.9f && S.phase == PH_DEAD); run(200); peak = 0; run(30); OK(peak < 0.01f); tap(W[3]); run(30); OK(peak > 0.15f);   /* the buzzer */
+    ui_btn(B_PLAY, 1); OK(S.phase == PH_PLAY && !S.on);   /* ten wrong, and PLAY is the way out */
     { static float l[64], r[64]; FILE *o = fopen("build/nope.raw", "wb"); syn_boot(44100); syn_nope(); for (int i = 0; i < 400; i++) { syn_run(l, 64); fwrite(l, 4, 64, o); } fclose(o); syn_boot(44100); (void)r; }
     /* ten wrong keys, and right ones are free, then the message until PLAY or the power */
     eng_boot(44100, 7); ui_boot(); ui_btn(B_REC, 1); for (int i = 0; i < 3; i++) tap(W[S.want[i]]); OK(S.got == 3 && !S.wrong); for (int i = 0; i < 9; i++) { tap(W[S.want[0]]); tap(W[S.want[3]]); } OK(S.phase == PH_CRASH && S.wrong == 9); shot("left");

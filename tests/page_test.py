@@ -23,8 +23,9 @@ with sync_playwright() as p:
     # the sound that comes out: something, and never clipped
     lv = g.evaluate("()=>{const x=_pop.x;let m=0;for(let i=0;i<400;i++){x.render(1024);const f=new Float32Array(x.memory.buffer,x.left(),1024);for(const v of f)m=Math.max(m,Math.abs(v))}return m}"); assert .1 < lv <= 1, lv
     # a browser that remembers the old words shows the new ones
-    old = start.replace("WARNING!~YOUR PC~IS DOOMED", "FREE CAKE~CLICK~NOW!!"); assert old != start    # (put there before the page's own script, which saves as it goes)
-    g.add_init_script("window.__n=0;for(const k of Object.keys(localStorage))if(localStorage[k].startsWith('POP1|')){localStorage[k]=%r;window.__n++}" % old); g.reload(); g.wait_for_timeout(300); assert g.evaluate("__n") == 1; assert g.evaluate("_pop.pack()") == start; g.get_by_role("button", name="SWITCH ON").click()
+    old = start.replace("WARNING!~YOUR PC~IS DOOMED", "FREE CAKE~CLICK~NOW!!"); assert old != start    # (and this page stops saving, so that it stays there)
+    n = g.evaluate("s=>{const k=Object.keys(localStorage).filter(k=>localStorage[k].startsWith('POP1|'));k.forEach(k=>localStorage.setItem(k,s));Storage.prototype.setItem=()=>{};return k.length}", old); assert n == 1, n
+    g.reload(); g.wait_for_timeout(300); now = g.evaluate("_pop.pack()"); assert now == start, [(a, b) for a, b in zip(now.split("|"), start.split("|")) if a != b]; g.get_by_role("button", name="SWITCH ON").click()
     # the secret, found with a real mouse wheel over a real knob, each way
     for dy in (100, -100):
         g.evaluate("()=>{const x=_pop.x;x.btn(11,1);x.btn(11,0);for(let i=0;i<200&&x.where()!==3;i++){x.key(i%5,1);x.key(i%5,0);x.render(1024)}}"); assert g.evaluate("_pop.x.where()") == 3, g.evaluate("_pop.x.where()")

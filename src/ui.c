@@ -249,6 +249,7 @@ void ui_key(int k, int down)
     for (i = 0; i < 16; i++) if (WHITEK[i] == k) w = i;
     for (i = 0; i < 11; i++) if (BLACKK[i] == k) b = i;
     if (S.phase == PH_CRASH) { if (w >= 0 && down) eng_unlock(w); return; }
+    if (S.phase == PH_DEAD && down && !S.egg) syn_buzz();
     if (S.phase != PH_PLAY) return;
     if (w >= 0 && !S.editing) {
         if (!down) return;
@@ -269,7 +270,8 @@ void ui_btn(int b, int down)
     static const uint8_t THREE[3] = {B_FX, B_HOME, B_GLO};
     pop_t *p; int i, n;
     if (S.phase == PH_DEAD && b != B_PLAY) {
-        if (down && b == THREE[held_]) { if (++held_ == 3) { held_ = 0; eng_egg(); } } else held_ = down && b == THREE[0];
+        if (down && b == THREE[held_]) { if (++held_ == 3) { held_ = 0; eng_egg(); return; } } else held_ = down && b == THREE[0];
+        if (down && !S.egg) syn_buzz();
         return;
     }
     held_ = 0;

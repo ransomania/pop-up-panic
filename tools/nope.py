@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-only
 """src/nope.h: a robot says "nope".
-  pip install espeakng-loader numpy scipy && python3 tools/nope.py      (only when the voice changes: nope.h is kept in the repository)"""
+  pip install espeakng-loader numpy scipy && python3 tools/nope.py      (only when the voice changes: nope.h is kept in the repository.
+  The speech program never says it quite the same way twice: the one kept is the one that was picked by ear)"""
 import ctypes as C, espeakng_loader as e, numpy as np
 from pathlib import Path
 from scipy.signal import resample_poly

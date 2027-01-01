@@ -65,6 +65,7 @@ void syn_cake(int cakes);                                       /* the start-up 
 void syn_alarm(int n);                                          /* the message's: 0 to 7 a toy fire engine falling asleep, 8 the cat */
 void syn_egg(int what);                                         /* 0 to 19 a cake lands, 20 the gulp, 21 a very happy cat */
 void syn_nope(void);
+void syn_buzz(void);
 void syn_boom(void);
 void syn_blip(float hz, float s, float vol);
 void syn_chime(float hz);                                       /* a bell, as loud as the tune */
