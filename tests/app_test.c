@@ -42,7 +42,7 @@ int main(void)
     ok("nothing is written without SAVE", !writes);
     /* saving: SAVE waits for a stop, comes back at the next power-on, and nothing else is touched */
 #define POWER() (app_boot_storage(), app_boot_state(), app_frame(fm1_ms += 40))
-    POWER(); ok("a clean FM-1 starts with the silly ones", !memcmp(pop_P, pop_FACTORY, sizeof pop_P));
+    POWER(); ok("a clean FM-1 starts with the ones it came with", !memcmp(pop_P, pop_FACTORY, sizeof pop_P));
     enc(3, -20); btn(12); pop_P[5].v = 13; btn(9); ok("SAVE waits while it plays", !writes && ui_save); btn(12); app_frame(fm1_ms += 40); ok("and saves at the stop", writes > 1 && !ui_save && !strcmp(pop_say, "SAVED!"));
     POWER(); ok("power off and on: it is all still there", pop_P[5].v == 13 && pop_S.bpm == 104);
     writes = 0; POWER(); ok("a power-on writes nothing", !writes);

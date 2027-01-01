@@ -8,7 +8,7 @@ with sync_playwright() as p:
     b = p.chromium.launch(args=["--autoplay-policy=no-user-gesture-required"]); g = b.new_page(viewport={"width": 1240, "height": 1500}); errs = []
     g.on("pageerror", lambda e: errs.append(str(e)))
     g.goto((at / "site/index.html").as_uri()); g.get_by_role("button", name="SWITCH ON").click()
-    start = g.evaluate("_pop.pack()"); assert start.startswith("POP1|FREE CAKE~CLICK~NOW!!~0...0...0...0...~0~0~7~5~0|"), start[:80]
+    start = g.evaluate("_pop.pack()"); assert start.startswith("POP1|WARNING!~YOUR PC~IS DOOMED~0...0...0...0...~0~0~7~5~0|"), start[:80]
     g.keyboard.press("Space"); g.wait_for_timeout(1500); g.screenshot(path=str(at / "page.png"))
     g.keyboard.press("h"); g.keyboard.press("Enter"); g.wait_for_timeout(200); assert g.evaluate("_pop.x.editing()") == 1
     g.keyboard.press("s"); g.keyboard.press("Backspace"); g.keyboard.press("Backspace"); g.wait_for_timeout(100)

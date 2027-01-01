@@ -73,7 +73,7 @@ int main(void)
     ui_key(W[2], 1); OK(P[4].p[2] == 5); ui_turn(K_2, 2); ui_key(W[2], 0); OK(P[4].p[2] == 7); ui_btn(B_FX, 1); OK(P[4].p[2] == 5);
     ui_btn(B_LFO, 1); for (int i = 0; i < 16; i++) OK(P[4].p[i] == REST); ui_btn(B_FX, 1); OK(P[4].p[0] == 0);
     ui_turn(K_3, 1); ui_turn(K_3, 1); OK(P[4].o == 2); ui_btn(B_FX, 1); OK(P[4].o == 0);
-    ui_turn(K_ALGO, 1); shot("shape"); ui_turn(K_ALGO, 1); ui_turn(K_3, 1); OK(!strcmp(P[4].w[0], "CIG SALE")); ui_turn(K_2, 8); ui_turn(K_3, 3); OK(!strcmp(P[4].w[0], "CIG SALEC")); shot("words"); ui_btn(B_SEL, 1); OK(!memcmp(&P[4], &FACTORY[4], 51));
+    ui_turn(K_ALGO, 1); shot("shape"); ui_turn(K_ALGO, 1); ui_turn(K_3, 1); OK(!strcmp(P[4].w[0], "DRITICAL")); ui_turn(K_2, 8); ui_turn(K_3, 3); OK(!strcmp(P[4].w[0], "DRITICALC")); shot("words"); ui_btn(B_SEL, 1); OK(!memcmp(&P[4], &FACTORY[4], 51));
     ui_btn(B_PLAY, 1); for (int i = 0; i < 86 * 60; i++) { run(1); OK(S.phase == PH_PLAY); } ui_btn(B_EDIT, 1); OK(!S.editing);
     /* every sound at every extreme */
     for (int v = 0; v < 16; v++) for (int o = -2; o <= 2; o += 2) for (int n = 0; n <= 10; n += 5) for (int b = -12; b <= 12; b += 12) { P[0].v = v; P[0].o = o; P[0].n = n; P[0].b = b; P[0].l = 10; eng_hear(0, 9); eng_hear(0, 0); run(12); }

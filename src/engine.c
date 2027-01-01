@@ -14,22 +14,22 @@ const char *const ERROR_[NERROR] = {"0XDEADBEEF", "0XBADF00D", "0XC0FFEE", "0XFE
 const char *const CODE[NCODE][2] = {{"WOOF-5R4R-QUIP-7203", ""}, {"898h990y9-b7{8}B-", "8^vr"}, {"0x00f5x0001", ""}};
 #define POP(i, t, a, b, ...) {{t, a, b}, {__VA_ARGS__}, i, 0, 7, 5, 0}
 const pop_t FACTORY[NPOP] = {
-    POP(0, "FREE CAKE", "CLICK", "NOW!!", 0,_,_,_, 0,_,_,_, 0,_,_,_, 0,_,_,_),
-    POP(1, "YOU WON!", "A MILLION", "SPOONS", _,_,0,_, _,_,0,_, _,_,0,_, _,_,0,0),
-    POP(2, "OH NO", "WE LOST", "THE CAT", _,_,_,_, 0,_,_,_, _,_,_,_, 0,_,_,0),
-    POP(3, "UPDATE", "NOW OR", "NOW?", 0,_,_,0, _,_,2,_, 0,_,_,0, _,3,_,2),
-    POP(4, "BIG SALE", "USED", "SOCKS", 0,_,5,_, 0,_,5,_, 3,_,7,_, 2,_,5,_),
-    POP(5, "1 NEW CAT", "IT SAYS", "MEOW", 0,_,_,_, _,_,_,_, 3,_,_,_, _,_,_,_),
-    POP(6, "SLOW PC?", "FEED IT", "CHEESE", 0,_,_,_, _,_,_,_, 2,_,_,_, _,_,_,_),
-    POP(7, "HOT DEAL", "3 FOR", "THE MOON", 0,2,5,7, 5,2,0,2, 5,7,9,0, 5,7,2,5),
-    POP(8, "BORED?", "LICK A", "WALL", 5,_,_,7, _,_,9,_, 7,_,_,5, _,3,_,_),
-    POP(9, "ACCEPT?", "YES", "ALSO YES", 9,_,_,_, _,_,7,_, _,_,_,_, 5,_,_,_),
-    POP(10, "LOADING", "99%", "99%", 0,_,0,_, 0,_,0,_, 0,_,0,_, 0,0,0,0),
-    POP(11, "LOW POWER", "PLUG IN", "A POTATO", _,_,_,_, _,_,_,_, 7,_,_,_, _,_,_,_),
-    POP(12, "VIRUS??", "SURELY", "NOT", 0,_,_,_, _,_,0,_, _,_,0,_, _,_,_,_),
-    POP(13, "WEATHER", "RAINING", "FROGS", _,_,0,_, _,0,_,_, _,_,0,_, 0,0,_,_),
-    POP(14, "QUIZ", "ARE YOU", "A CHAIR?", 0,_,2,_, 4,_,7,_, _,_,_,_, _,_,_,_),
-    POP(15, "DO NOT", "OPEN", "THIS", 0,_,_,_, _,_,_,_, 0,_,_,_, 0,_,_,_),
+    POP(0, "WARNING!", "YOUR PC", "IS DOOMED", 0,_,_,_, 0,_,_,_, 0,_,_,_, 0,_,_,_),
+    POP(1, "ALERT!", "9 VIRUSES", "FOUND", _,_,0,_, _,_,0,_, _,_,0,_, _,_,0,0),
+    POP(2, "DANGER", "DO NOT", "TOUCH IT", _,_,_,_, 0,_,_,_, _,_,_,_, 0,_,_,0),
+    POP(3, "SYSTEM", "ERROR", "0X0F5", 0,_,_,0, _,_,2,_, 0,_,_,0, _,3,_,2),
+    POP(4, "CRITICAL", "PC IS", "TOO HOT", 0,_,5,_, 0,_,5,_, 3,_,7,_, 2,_,5,_),
+    POP(5, "INFECTED", "VIRUS IN", "YOUR PC", 0,_,_,_, _,_,_,_, 3,_,_,_, _,_,_,_),
+    POP(6, "FAILURE", "PC STOPS", "SOON", 0,_,_,_, _,_,_,_, 2,_,_,_, _,_,_,_),
+    POP(7, "LAST", "WARNING", "10 SECS", 0,2,5,7, 5,2,0,2, 5,7,9,0, 5,7,2,5),
+    POP(8, "INTRUDER", "IN YOUR", "PC", 5,_,_,7, _,_,9,_, 7,_,_,5, _,3,_,_),
+    POP(9, "TOO LATE", "IT HAS", "STARTED", 9,_,_,_, _,_,7,_, _,_,_,_, 5,_,_,_),
+    POP(10, "SCANNING", "99%", "INFECTED", 0,_,0,_, 0,_,0,_, 0,_,0,_, 0,0,0,0),
+    POP(11, "LOW POWER", "PC WILL", "SHUT DOWN", _,_,_,_, _,_,_,_, 7,_,_,_, _,_,_,_),
+    POP(12, "VIRUS!", "IT IS", "SPREADING", 0,_,_,_, _,_,0,_, _,_,0,_, _,_,_,_),
+    POP(13, "MELTDOWN", "CHIPS ARE", "MELTING", _,_,0,_, _,0,_,_, _,_,0,_, 0,0,_,_),
+    POP(14, "COUNTDOWN", "3... 2...", "1...", 0,_,2,_, 4,_,7,_, _,_,_,_, _,_,_,_),
+    POP(15, "DESTROYED", "YOUR PC", "IS NEXT", 0,_,_,_, _,_,_,_, 0,_,_,_, 0,_,_,_),
 };
 #undef _
 static float SRe = 44100.f, left_; static uint32_t rnd = 1; static uint8_t pos;
