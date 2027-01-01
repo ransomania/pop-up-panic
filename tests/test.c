@@ -46,6 +46,14 @@ int main(void)
     for (int i = 0; i < 9; i++) tap(W[S.want[1]]);
     for (int i = 0; i < 4; i++) tap(W[S.want[i]]);
     OK(S.phase == PH_BOOT); eng_play(0);
+    /* three buttons held in their order, and only so */
+    { static const int B[6][3] = {{B_HOME, B_FX, B_GLO}, {B_FX, B_GLO, B_HOME}, {B_GLO, B_HOME, B_FX}, {B_FX, B_HOME, B_SEQ}, {B_FX, B_FX, B_GLO}, {B_HOME, B_GLO, B_FX}};
+      eng_crash(); while (S.phase == PH_CRASH) tap(W[S.want[3]]);
+      for (int i = 0; i < 6; i++) { for (int k = 0; k < 3; k++) ui_btn(B[i][k], 1); OK(!S.egg); for (int k = 0; k < 3; k++) ui_btn(B[i][k], 0); }
+      ui_btn(B_FX, 1); ui_btn(B_FX, 0); ui_btn(B_HOME, 1); ui_btn(B_GLO, 1); OK(!S.egg); ui_btn(B_HOME, 0); ui_btn(B_GLO, 0);
+      ui_btn(B_FX, 1); ui_btn(B_HOME, 1); ui_btn(B_GLO, 1); OK(S.egg); ui_btn(B_GLO, 0); ui_btn(B_HOME, 0); ui_btn(B_FX, 0); OK(S.egg);
+      static const int T[6] = {1500, 2600, 3350, 4000, 5000, 6900}; peak = 0; for (int i = 0; i < 6; i++) { while (S.egg < T[i]) run(1); char f[8] = "egg0"; f[3] += i; shot(f); } OK(peak > 0.2f);
+      int i = 0; while (S.egg && i++ < 900) run(1); OK(!S.egg && S.phase == PH_DEAD); ui_btn(B_PLAY, 1); OK(S.phase == PH_PLAY); ui_btn(B_FX, 1); ui_btn(B_HOME, 1); ui_btn(B_GLO, 1); OK(!S.egg); eng_play(0); eng_set(0, 1); }
     /* two right, then from the first again: that is a fresh start, not a wrong key */
     eng_crash(); tap(W[S.want[0]]); tap(W[S.want[1]]); for (int i = 0; i < 4; i++) tap(W[S.want[i]]);
     OK(S.phase == PH_BOOT && S.wrong == 0); eng_play(0);

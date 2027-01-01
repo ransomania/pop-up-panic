@@ -127,6 +127,29 @@ static void boot(void)                                          /* starting up: 
     for (j = 0; j < 10; j++) for (i = 0; i < 14; i++) if (CATS[j] >> (13 - i) & 1) rect(x + i, y + j, 1, 1, WHITE);
     mid(60, 107, "STARTING UP...", SMOKE);
 }
+static void egg(void)                                           /* twenty cakes, one cat, one mouthful */
+{
+    const int t = S.egg, open = t < 2700 ? 0 : t < 3000 ? (t - 2700) / 20 : t < 3700 ? 15 : 0, full = t >= 3700, happy = t >= 4700;
+    const int x = full ? 34 : 6, fat = !full ? 0 : t < 4300 ? 4 + (t / 100 & 1) * 2 : 6, hop = happy && t < 7200 && (t / 250 & 1) ? 4 : 0, y = 72 - hop;
+    int i, j;
+    rect(0, 0, SCR, SCR, 0); rect(0, 102, SCR, 2, VOLC2);
+    for (j = 0; j < 10; j++) for (i = 0; i < 14; i++) if (CATS[j] >> i & 1) rect(x + i * 3, y + j * 3, 3, 3, WHITE);
+    if (fat) { rect(x + 12 - fat, y + 17, 24 + 2 * fat, 13 + hop / 4, WHITE); rect(x + 12 - fat - 2, y + 20, 28 + 2 * fat, 8, WHITE); }   /* rather round now */
+    rect(x + 14, y + 8, 20, 11, WHITE);                         /* a face of its own */
+    if (happy) for (i = 0; i < 2; i++) { const int e = x + 15 + i * 13; rect(e, y + 11, 1, 2, NAVY); rect(e + 1, y + 10, 1, 2, NAVY); rect(e + 2, y + 9, 1, 2, NAVY); rect(e + 3, y + 10, 1, 2, NAVY); rect(e + 4, y + 11, 1, 2, NAVY); }
+    else { rect(x + 15, y + 9, 3, 3, NAVY); rect(x + 30, y + 9, 3, 3, NAVY); }
+    if (open) { rect(x + 15, y + 13, 18, open, 17); rect(x + 18, y + 13 + open - open / 4, 12, open / 4, 3); }
+    else if (happy) { rect(x + 16, y + 14, 2, 2, NAVY); rect(x + 18, y + 16, 2, 2, NAVY); rect(x + 20, y + 17, 8, 2, NAVY); rect(x + 28, y + 16, 2, 2, NAVY); rect(x + 30, y + 14, 2, 2, NAVY); rect(x + 12, y + 13, 3, 2, 4); rect(x + 33, y + 13, 3, 2, 4); }
+    else rect(x + 21, y + 15 + (full && (t / 150 & 1)), 6, 2, NAVY);
+    for (i = 0; i < 20 && !full; i++) {                         /* they drop in one by one, then all go at once */
+        const int at = 400 + i * 100, hx = 60 + i % 5 * 11, hy = 92 - i / 5 * 11; int cx = hx, cy = hy;
+        if (t < at - 200) continue;
+        if (t < at) cy = hy - (at - t) / 2;
+        if (t >= 3000) { const int k = t - 3000 - (i % 5) * 40; if (k > 0) { cx = hx + (x + 20 - hx) * k / 520; cy = hy + (y + 18 - hy) * k / 520; if (k >= 520) continue; } }
+        rect(cx, cy + 3, 9, 7, 7); rect(cx, cy + 3, 9, 2, 4); rect(cx, cy + 6, 9, 1, 17); rect(cx + 4, cy, 2, 3, 17);
+    }
+    if (happy) for (i = 0; i < 3; i++) { const int hx = 30 + i * 28, hy = 60 - (t - 4700) / 90 % 40 - (i & 1) * 8; rect(hx, hy, 3, 3, 17); rect(hx + 4, hy, 3, 3, 17); rect(hx, hy + 2, 7, 2, 17); rect(hx + 1, hy + 4, 5, 1, 17); rect(hx + 2, hy + 5, 3, 1, 17); rect(hx + 3, hy + 6, 1, 1, 17); }
+}
 static uint32_t dead_ms;                                        /* when the message came up */
 static void dead(void)                                          /* the message, word for word. The cat gives it away */
 {
@@ -185,8 +208,8 @@ void ui_draw(uint32_t ms)
 {
     int i; now_ = ms;
     if (S.fresh) { tell(S.fresh == 2 ? "ALL BETTER! CAKE!" : "POP!", ""); S.fresh = 0; }
-    if (S.phase != PH_DEAD) dead_ms = ms;
-    if (asking) ask(); else if (S.editing) edit_(); else if (S.phase == PH_CRASH) blue(); else if (S.phase == PH_BOOT) boot(); else if (S.phase == PH_DEAD) dead(); else desk();
+    if (S.phase != PH_DEAD || S.egg) dead_ms = ms;
+    if (asking) ask(); else if (S.editing) edit_(); else if (S.phase == PH_CRASH) blue(); else if (S.phase == PH_BOOT) boot(); else if (S.egg) egg(); else if (S.phase == PH_DEAD) dead(); else desk();
     for (i = 0; i < 27; i++) led_key[i] = 0; for (i = 0; i < B_COUNT; i++) led_btn[i] = 0;
     if (S.phase == PH_PLAY) {
         for (i = 0; i < 16; i++) led_key[WHITEK[i]] = S.editing ? (S.on && S.step == i ? (P[S.edit].p[i] < NNOTE ? 1 : 2) : P[S.edit].p[i] < NNOTE ? 2 : 0) : eng_is_open(i) ? (S.on && P[i].p[S.step] < NNOTE ? 1 : 2) : 0;
@@ -241,7 +264,14 @@ void ui_key(int k, int down)
 }
 void ui_btn(int b, int down)
 {
+    static uint8_t held_;                                       /* how many of three buttons are down, in their order */
+    static const uint8_t THREE[3] = {B_FX, B_HOME, B_GLO};
     pop_t *p; int i, n;
+    if (S.phase == PH_DEAD && b != B_PLAY) {
+        if (down && b == THREE[held_]) { if (++held_ == 3) { held_ = 0; eng_egg(); } } else held_ = down && b == THREE[0];
+        return;
+    }
+    held_ = 0;
     if (!down) return;
     if (b == B_PLAY) { eng_play(!S.on); say_ms = now_; return; }
     if (b == B_REC && !S.editing) { eng_crash(); return; }

@@ -163,3 +163,6 @@
 #undef in_
 #undef OWNER
 #undef dead_ms
+#undef egg
+#undef egg_
+#undef egg_run
