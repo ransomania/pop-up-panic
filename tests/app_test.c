@@ -46,6 +46,8 @@ int main(void)
     enc(3, -20); btn(12); pop_P[5].v = 13; btn(9); ok("SAVE waits while it plays", !writes && ui_save); btn(12); app_frame(fm1_ms += 40); ok("and saves at the stop", writes > 1 && !ui_save && !strcmp(pop_say, "SAVED!"));
     POWER(); ok("power off and on: it is all still there", pop_P[5].v == 13 && pop_S.bpm == 104);
     writes = 0; POWER(); ok("a power-on writes nothing", !writes);
+    strcpy(pop_P[0].w[0], "FREE CAKE"); strcpy(pop_P[0].w[1], "CLICK"); strcpy(pop_P[0].w[2], "NOW!!"); btn(9); app_frame(fm1_ms += 40); POWER();
+    ok("a save with the old words gets the new ones", !strcmp(pop_P[0].w[0], "WARNING!") && pop_P[5].v == 13);
     /* another firmware's saves: asked about, and left alone unless SAVE is pressed again */
     for (i = 0; i < 4096; i++) nor[0xF9000 + i] = (unsigned char)(i * 7 + 1);
     writes = 0; POWER(); ok("another's saves are not loaded", !memcmp(pop_P, pop_FACTORY, sizeof pop_P)); btn(9); app_frame(fm1_ms += 40); ok("SAVE asks first", pop_asking && !writes); shot("build/fm1-ask.ppm");
