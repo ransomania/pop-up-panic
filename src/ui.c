@@ -4,7 +4,7 @@
 #include "font.h"
 uint8_t fb[PIX * PIX] POP_POOL, led_key[27], led_btn[B_COUNT], ui_cpu;
 const char *ui_build = "BROWSER";
-uint8_t ui_save;
+uint8_t ui_save, ui_mouse;
 const uint32_t PAL[32] = {0x000000, 0x2b1f5c, 0x5a2a7a, 0xa83a78, 0xe2605c, 0xf79a4b, 0xffc95e, 0xfff0b0, 0x1c5a86, 0x164870, 0x3f86b4, 0x3a1f4d, 0x7a3560,
     0x1f4a3c, 0xd9b8d0, 0xff5a2a, 0x2c2350, 0xc22f25, 0x14705d, 0x8a4b00, 0xffcf33, 0xf6f0df, 0xffffff, 0xcfc6e6, 0xc9bfdf, 0xdfd8ea, 0x1238c8, 0x7a1420, 0xa5262a, 0xb3261e, 0xa996ea, 0};
 enum { SEA = 8, SEA2, WAVE, VOLC, VOLC2, LAND, SMOKE, LAVA, NAVY, YELLOW = 20, PAPER, WHITE, DOTS, GRID, GRID2, BLUE, SKYRED, SKYRED2, FOOTRED };
@@ -299,6 +299,7 @@ void ui_btn(int b, int down)
 void ui_turn(int role, int n)
 {
     pop_t *p; int i;
+    if (S.phase == PH_DEAD && ui_mouse && role == K_PRESETS && n) { eng_egg(); return; }
     if (S.phase != PH_PLAY) return;
     if (role == K_SELECT) { pick((S.edit + n % 16 + 32) & 15); if (!S.editing) tell("EDIT: ", P[S.edit].w[0]); return; }
     if (!S.editing) {

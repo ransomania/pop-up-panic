@@ -53,7 +53,8 @@ int main(void)
       ui_btn(B_FX, 1); ui_btn(B_FX, 0); ui_btn(B_HOME, 1); ui_btn(B_GLO, 1); OK(!S.egg); ui_btn(B_HOME, 0); ui_btn(B_GLO, 0);
       ui_btn(B_FX, 1); ui_btn(B_HOME, 1); ui_btn(B_GLO, 1); OK(S.egg); ui_btn(B_GLO, 0); ui_btn(B_HOME, 0); ui_btn(B_FX, 0); OK(S.egg);
       static const int T[6] = {1500, 2600, 3350, 4000, 5000, 6900}; peak = 0; for (int i = 0; i < 6; i++) { while (S.egg < T[i]) run(1); char f[8] = "egg0"; f[3] += i; shot(f); } OK(peak > 0.2f);
-      int i = 0; while (S.egg && i++ < 900) run(1); OK(!S.egg && S.phase == PH_DEAD); ui_btn(B_PLAY, 1); OK(S.phase == PH_PLAY); ui_btn(B_FX, 1); ui_btn(B_HOME, 1); ui_btn(B_GLO, 1); OK(!S.egg); eng_play(0); eng_set(0, 1); }
+      int i = 0; while (S.egg && i++ < 900) run(1); OK(!S.egg && S.phase == PH_DEAD);
+      ui_turn(K_PRESETS, 1); OK(!S.egg); ui_mouse = 1; ui_turn(K_1, 1); ui_turn(K_SELECT, 1); OK(!S.egg); ui_turn(K_PRESETS, -1); OK(S.egg); ui_mouse = 0;   /* with a mouse only */ ui_btn(B_PLAY, 1); OK(S.phase == PH_PLAY); ui_btn(B_FX, 1); ui_btn(B_HOME, 1); ui_btn(B_GLO, 1); OK(!S.egg); eng_play(0); eng_set(0, 1); }
     /* two right, then from the first again: that is a fresh start, not a wrong key */
     eng_crash(); tap(W[S.want[0]]); tap(W[S.want[1]]); for (int i = 0; i < 4; i++) tap(W[S.want[i]]);
     OK(S.phase == PH_BOOT && S.wrong == 0); eng_play(0);

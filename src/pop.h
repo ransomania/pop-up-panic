@@ -82,5 +82,6 @@ extern uint8_t ui_save;                                         /* SAVE: 1 wante
 enum { SAVED_OK, SAVED_ASK, SAVED_BAD };
 void ui_saved(int how);
 extern uint8_t ui_cpu;                                          /* how busy the sound is, in a hundred */
+extern uint8_t ui_mouse;                                        /* 1: played with a mouse, where three buttons are hard to hold */
 void ui_loaded(void);                                           /* P was replaced from outside */
 #endif
