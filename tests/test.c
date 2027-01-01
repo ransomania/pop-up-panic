@@ -29,7 +29,7 @@ int main(void)
           static float buf[2048]; syn_boot(44100); eng_play(0); syn_cake(c);
           for (int i = 0; i < 8; i++) eng_run(buf, R, 512); for (int i = 0; i < 4; i++) eng_run(buf + i * 512, R, 512);   /* (from where each ow starts) */
           double lv[8]; for (int n = 0; n < 8; n++) { double k = 2 * __builtin_cos(2 * 3.14159265358979 * HZ[n] / 44100), a = 0, b = 0; for (int i = 0; i < 2048; i++) { double t = buf[i] * (0.5 - 0.5 * __builtin_cos(2 * 3.14159265358979 * i / 2047)) + k * a - b; b = a; a = t; } lv[n] = __builtin_sqrt(a * a + b * b - k * a * b) / 2048; }
-          OK(lv[c - 1] > 0.002); if (c > 1) OK(lv[c - 1] > 4 * had[c - 1]); for (int n = 0; n < 8; n++) had[n] = lv[n]; } }
+          OK(lv[c - 1] > 0.004); if (c > 1) OK(lv[c - 1] > 1.8 * had[c - 1]);   /* (a low cat has overtones up there) */ for (int n = 0; n < 8; n++) had[n] = lv[n]; } }
     /* the key code: the right four keys unlock it, a wrong one starts them again, and left alone it stays locked */
     for (int i = 0; i < NCODE; i++) for (int j = 0; j < 2; j++) OK(strlen(CODE[i][j]) <= 19);
     eng_boot(44100, 7); ui_boot(); ui_btn(B_REC, 1); OK(S.phase == PH_CRASH); run(20);
