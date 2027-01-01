@@ -37,6 +37,7 @@ static void dots(int x, int y, const uint32_t *r, int rows, int c)
     int i, j; for (j = 0; j < rows; j++) { uint32_t b = r[j]; if (y + j < 0 || y + j >= PIX) continue; for (i = x; b; i++, b <<= 1) if (b >> 31 && i >= 0 && i < clip_) fb[(y + j) * PIX + i] = (uint8_t)c; }
 }
 static void type(int x, int y, const char *s, int c) { for (; *s; s++) { const int g = glyph(*s); dots(x, y, FONT[g].r, ROWS, c); x += FONT[g].w; } }   /* in pixels */
+static int cal_(char c) { int i; for (i = 0; CALS[i]; i++) if (CALS[i] == c) return i; return 0; }
 static int big(char c) { int i; for (i = 0; BIGS[i]; i++) if (BIGS[i] == c) return i; return 0; }
 static void big_(int x, int y, const char *s, int c)            /* round x, in dots */
 {
@@ -109,7 +110,7 @@ static void blue(void)                                          /* the crash: a 
     text(3, 47, "YOUR KEY CODE:", WHITE); text(3, 57, CODE[S.code % NCODE][0], YELLOW); text(3, 66, CODE[S.code % NCODE][1], YELLOW);
     text(3, 78, "TO UNLOCK, PRESS", WHITE);
     for (i = 0; i < 4; i++) { b[0] = 0; num(b, S.want[i] + 1); if (i < S.got) rect(1 + i * 30, 87, 28, 18, YELLOW); big_(15 + i * 30, 88, b, i < S.got ? BLUE : WHITE); }
-    b[0] = 0; if (!(S.boot >> 3 & 1)) { cat(b, "BLAME "); cat(b, S.nopen ? P[S.open[S.nopen - 1]].w[0] : "NOBODY"); } else { cat(b, "ERROR: "); cat(b, ERROR_[S.error % NERROR]); }
+    b[0] = 0; if (S.presses) { cat(b, "KEYS LEFT: "); num(b, PRESSES - S.presses); } else if (!(S.boot >> 3 & 1)) { cat(b, "BLAME "); cat(b, S.nopen ? P[S.open[S.nopen - 1]].w[0] : "NOBODY"); } else { cat(b, "ERROR: "); cat(b, ERROR_[S.error % NERROR]); }
     text(3, 110, b, WHITE);
 }
 static void boot(void)                                          /* starting up: a cat eats its way along eight cakes */
@@ -123,6 +124,21 @@ static void boot(void)                                          /* starting up: 
         rect(cx, 95, 8, 7, 7); rect(cx, 95, 8, 2, 4); rect(cx, 98, 8, 1, 17); rect(cx + 3, 92, 2, 3, 17); }
     for (j = 0; j < 10; j++) for (i = 0; i < 14; i++) if (CATS[j] >> (13 - i) & 1) rect(x + i, y + j, 1, 1, WHITE);
     mid(60, 107, "STARTING UP...", SMOKE);
+}
+static uint32_t dead_ms;                                        /* when the message came up */
+static void dead(void)                                          /* the message, word for word. The cat gives it away */
+{
+    int i, j; rect(0, 0, SCR, SCR, 0);
+    for (i = 0; i < 4; i++) { const char *s; int w = 0, x; for (s = NOTICE[i]; *s; s++) w += CALFONT[cal_(*s)].w; x = 120 - w / 2; for (s = NOTICE[i]; *s; s++) { dots(x, 14 + i * 36 + (i > 1) * 10, CALFONT[cal_(*s)].r, CALROWS, WHITE); x += CALFONT[cal_(*s)].w; } }
+    {   /* seven seconds: a cake slides in, five bites, a happy cat; then the next cake */
+        const int t = (int)((now_ - dead_ms) % 7000u), bites = t < 1500 ? 0 : t > 4500 ? 5 : (t - 1500) / 600 + 1, in = t >= 1500 && t < 4500, chew = in && (t - 1500) % 600 < 300;
+        const int cake = t < 1000 ? 64 + (1000 - t) / 18 : 64, x = 50 + (chew ? 3 : 0) + (t < 1000 ? (now_ - dead_ms < 7000u ? 0 : (1000 - t) / 100) : bites * 2), y = 96 - (t > 5200 && t < 6400 && (t / 200 & 1) ? 2 : 0), w = 10 - 2 * bites;
+        rect(36, 106, 48, 1, VOLC2);
+        if (w > 0) { const int l = cake + 2 * bites; rect(l, 99, w, 7, 7); rect(l, 99, w, 2, 4); rect(l, 102, w, 1, 17); if (bites < 3) rect(cake + 4, 96, 2, 3, 17); }
+        for (j = 0; j < 10; j++) for (i = 0; i < 14; i++) if (CATS[j] >> i & 1) rect(x + i, y + j, 1, 1, WHITE);   /* facing the cake */
+        if (chew) { rect(x + 7, y + 5, 3, 2, 17); for (i = 0; i < 3; i++) rect(x + 12 + i * 2, 97 + (i * 5 + t / 60) % 8, 1, 1, 6); }   /* mouth open, crumbs */
+        if (t > 5200 && t < 6400) { rect(x + 12, 90, 2, 2, 17); rect(x + 15, 90, 2, 2, 17); rect(x + 12, 92, 5, 1, 17); rect(x + 13, 93, 3, 1, 17); rect(x + 14, 94, 1, 1, 17); }   /* a heart */
+    }
 }
 static void dial(int col, const char *name, const char *val, int v, int lo, int hi, int c)
 {
@@ -157,7 +173,8 @@ void ui_draw(uint32_t ms)
 {
     int i; now_ = ms;
     if (S.fresh) { tell(S.fresh == 2 ? "ALL BETTER! CAKE!" : "POP!", ""); S.fresh = 0; }
-    if (S.editing) edit_(); else if (S.phase == PH_CRASH) blue(); else if (S.phase == PH_BOOT) boot(); else desk();
+    if (S.phase != PH_DEAD) dead_ms = ms;
+    if (S.editing) edit_(); else if (S.phase == PH_CRASH) blue(); else if (S.phase == PH_BOOT) boot(); else if (S.phase == PH_DEAD) dead(); else desk();
     for (i = 0; i < 27; i++) led_key[i] = 0; for (i = 0; i < B_COUNT; i++) led_btn[i] = 0;
     if (S.phase == PH_PLAY) {
         for (i = 0; i < 16; i++) led_key[WHITEK[i]] = S.editing ? (S.on && S.step == i ? (P[S.edit].p[i] < NNOTE ? 1 : 2) : P[S.edit].p[i] < NNOTE ? 2 : 0) : eng_is_open(i) ? (S.on && P[i].p[S.step] < NNOTE ? 1 : 2) : 0;

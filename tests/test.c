@@ -38,6 +38,14 @@ int main(void)
     OK(S.phase == PH_BOOT); peak = 0; { int i = 0; while (S.phase == PH_BOOT && i < 86 * 20) { run(1); i++; } OK(i > 250 && i < 450); } OK(peak > 0.25f);   /* the start-up tune is heard */ OK(S.phase == PH_PLAY && S.nopen == 1 && S.open[0] == 0); shot("unlocked");
     for (int n = 0; n < NCODE * 4; n++) { int c = S.code; eng_crash(); OK(S.phase == PH_CRASH && S.code != c); char f[8] = "code0"; f[4] += S.code; if (n & 1) S.boot = 8; shot(f); eng_play(0); }
     ui_btn(B_REC, 1); run(86 * 120); OK(S.phase == PH_CRASH); ui_btn(B_PLAY, 1); OK(S.phase == PH_PLAY && !S.on);   /* PLAY is the way out */
+    /* ten keys in all, right or wrong, then the message until PLAY or the power; the tenth may still unlock it */
+    eng_boot(44100, 7); ui_boot(); ui_btn(B_REC, 1); for (int i = 0; i < 3; i++) tap(W[S.want[i]]); OK(S.got == 3); for (int i = 0; i < 6; i++) tap(W[S.want[1]]); OK(S.phase == PH_CRASH && S.presses == 9); shot("left");
+    ui_draw(ms); uint32_t d0 = ms;
+    tap(W[S.want[1]]); OK(S.phase == PH_DEAD); run(20); peak = 0; run(300); OK(peak > 0.15f && peak < 0.6f); run(86 * 4); peak = 0; run(86 * 60); OK(peak < 0.001f); OK(S.phase == PH_DEAD); tap(3);   /* an alarm, not loud, and then quiet */ ui_turn(K_1, 1); { static const int T[6] = {600, 1400, 1700, 2900, 4200, 5500}; uint32_t m0 = d0 + 7000 * ((ms - d0) / 7000 + 1); for (int i = 0; i < 6; i++) { char f[8] = "dead0"; f[4] += i; ms = m0 + T[i]; shot(f); } } OK(S.phase == PH_DEAD);
+    ui_btn(B_PLAY, 1); OK(S.phase == PH_PLAY && !S.on); eng_crash(); OK(S.presses == 0);
+    for (int i = 0; i < 6; i++) tap(W[S.want[1]]);
+    for (int i = 0; i < 4; i++) tap(W[S.want[i]]);
+    OK(S.phase == PH_BOOT); eng_play(0);
     /* polite: nothing opens */
     eng_boot(44100, 7); ui_boot(); ui_turn(K_1, -20); eng_play(1); run(86 * 20); OK(S.nopen == 3); ui_btn(B_HOME, 1); run(200); OK(S.nopen == 0); shot("empty");
     /* edit: add, take away, hold and change, undo */

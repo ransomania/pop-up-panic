@@ -15,7 +15,8 @@
 #define LETTERS 9
 enum { B_FX, B_SEL, B_ENV, B_LFO, B_EDIT, B_GLO, B_HOME, B_SAVE, B_ARP, B_SEQ, B_PLAY, B_REC, B_OCTD, B_OCTU, B_COUNT };
 enum { K_SELECT, K_ALGO, K_PRESETS, K_1, K_2, K_3, K_4, K_COUNT };
-enum { PH_PLAY, PH_CRASH, PH_BOOT };
+enum { PH_PLAY, PH_CRASH, PH_BOOT, PH_DEAD };                   /* dead: the message, until PLAY or the power */
+#define PRESSES 10                                              /* a crash takes so many keys, right or wrong */
 /* one pop-up. FIXED: 51 bytes, the web page reads and writes it */
 typedef struct {
     char w[3][LETTERS + 1];                                     /* its title and two lines */
@@ -31,6 +32,7 @@ typedef struct {
     uint8_t editing, solo, edit;
     uint8_t error;                                              /* which code this crash has */
     uint8_t code, want[4], got;                                 /* a crash: its key code, the four white keys that unlock it, how many are done */
+    uint8_t presses;                                            /* keys pressed in this crash */
     uint8_t fresh;                                              /* a pop-up opened by itself: the screen says POP! */
 } state_t;
 extern pop_t P[NPOP];
@@ -56,6 +58,7 @@ uint32_t eng_random(uint32_t below);
 void syn_boot(float rate);
 void syn_note(const pop_t *p, int note, float wild);
 void syn_cake(int cakes);                                       /* the start-up tune: the chord after so many cakes, 1 to 8 */
+void syn_alarm(int n);                                          /* the message's: 0 to 7 a toy fire engine falling asleep, 8 the cat */
 void syn_boom(void);
 void syn_blip(float hz, float s, float vol);
 void syn_chime(float hz);                                       /* a bell, as loud as the tune */
