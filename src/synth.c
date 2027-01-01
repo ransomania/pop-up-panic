@@ -92,6 +92,12 @@ void syn_blip(float hz, float s, float vol) { tone(0, hz, s, SQUARE, vol, 0, 0, 
 
 void syn_chime(float hz) { tone(0, hz, 0.9f, TRI, 0.4f, 0, 0, 0); tone(0, hz * 2, 0.6f, SINE, 0.18f, 0, 0, 0); tone(0, hz / 2, 0.7f, TRI, 0.16f, 0, 0, 0); }
 
+void syn_alarm(int n)                                           /* soft, and it ends: silly, not frightening */
+{
+    const float v = 0.34f - 0.025f * (float)n, f = (n & 1 ? 392.f : 523.25f) * (1.f - 0.03f * (float)n);
+    if (n < 8) { tone(0, f, 0.55f, TRI, v, n == 7 ? f * 0.55f : 0, 0, 0); tone(0, f * 2, 0.3f, SINE, v * 0.3f, n == 7 ? f * 1.1f : 0, 0, 0); }
+    else if (n == 8) { tone(0, 440, 0.16f, TRI, 0.3f, 770, 0, 0); tone(0.16f, 770, 0.45f, TRI, 0.3f, 400, 0, 0); }
+}
 void syn_cake(int cakes)                                        /* each cake adds a cat on top, and they all meow at once */
 {
     /* C3 G3 C4 E4 Bb4 D5 F5 Bb5 */
