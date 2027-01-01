@@ -26,9 +26,9 @@ int main(void)
     /* the start-up tune: each cake's new note is in its chord, and was not in the one before. The level of one pitch, by Goertzel's sum */
     { static const double HZ[8] = {130.81, 196.00, 261.63, 329.63, 466.16, 587.33, 698.46, 932.33}; double had[8] = {0};
       for (int c = 1; c <= 8; c++) {
-          static float buf[8192]; syn_boot(44100); eng_play(0); syn_cake(c); eng_run(buf, R, 0);
-          for (int i = 0; i < 16; i++) { eng_run(buf + i * 512, R, 512); } for (int i = 0; i < 16; i++) { eng_run(buf + i * 512, R, 512); }
-          double lv[8]; for (int n = 0; n < 8; n++) { double k = 2 * __builtin_cos(2 * 3.14159265358979 * HZ[n] / 44100), a = 0, b = 0; for (int i = 0; i < 8192; i++) { double t = buf[i] * (0.5 - 0.5 * __builtin_cos(2 * 3.14159265358979 * i / 8191)) + k * a - b; b = a; a = t; } lv[n] = __builtin_sqrt(a * a + b * b - k * a * b) / 8192; }
+          static float buf[2048]; syn_boot(44100); eng_play(0); syn_cake(c);
+          for (int i = 0; i < 8; i++) eng_run(buf, R, 512); for (int i = 0; i < 4; i++) eng_run(buf + i * 512, R, 512);   /* (from where each ow starts) */
+          double lv[8]; for (int n = 0; n < 8; n++) { double k = 2 * __builtin_cos(2 * 3.14159265358979 * HZ[n] / 44100), a = 0, b = 0; for (int i = 0; i < 2048; i++) { double t = buf[i] * (0.5 - 0.5 * __builtin_cos(2 * 3.14159265358979 * i / 2047)) + k * a - b; b = a; a = t; } lv[n] = __builtin_sqrt(a * a + b * b - k * a * b) / 2048; }
           OK(lv[c - 1] > 0.002); if (c > 1) OK(lv[c - 1] > 4 * had[c - 1]); for (int n = 0; n < 8; n++) had[n] = lv[n]; } }
     /* the key code: the right four keys unlock it, a wrong one starts them again, and left alone it stays locked */
     for (int i = 0; i < NCODE; i++) for (int j = 0; j < 2; j++) OK(strlen(CODE[i][j]) <= 19);
