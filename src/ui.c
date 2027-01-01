@@ -125,12 +125,20 @@ static void boot(void)                                          /* starting up: 
     for (j = 0; j < 10; j++) for (i = 0; i < 14; i++) if (CATS[j] >> (13 - i) & 1) rect(x + i, y + j, 1, 1, WHITE);
     mid(60, 107, "STARTING UP...", SMOKE);
 }
+static uint32_t dead_ms;                                        /* when the message came up */
 static void dead(void)                                          /* the message, word for word. The cat gives it away */
 {
     int i, j; rect(0, 0, SCR, SCR, 0);
     for (i = 0; i < 4; i++) { const char *s; int w = 0, x; for (s = NOTICE[i]; *s; s++) w += CALFONT[cal_(*s)].w; x = 120 - w / 2; for (s = NOTICE[i]; *s; s++) { dots(x, 14 + i * 36 + (i > 1) * 10, CALFONT[cal_(*s)].r, CALROWS, WHITE); x += CALFONT[cal_(*s)].w; } }
-    for (j = 0; j < 10; j++) for (i = 0; i < 14; i++) if (CATS[j] >> (13 - i) & 1) rect(45 + i, 96 + j, 1, 1, WHITE);
-    rect(63, 99, 8, 7, 7); rect(63, 99, 8, 2, 4); rect(63, 102, 8, 1, 17); rect(66, 96, 2, 3, 17); rect(40, 106, 40, 1, VOLC2);
+    {   /* seven seconds: a cake slides in, five bites, a happy cat; then the next cake */
+        const int t = (int)((now_ - dead_ms) % 7000u), bites = t < 1500 ? 0 : t > 4500 ? 5 : (t - 1500) / 600 + 1, in = t >= 1500 && t < 4500, chew = in && (t - 1500) % 600 < 300;
+        const int cake = t < 1000 ? 64 + (1000 - t) / 18 : 64, x = 50 + (chew ? 3 : 0) + (t < 1000 ? (now_ - dead_ms < 7000u ? 0 : (1000 - t) / 100) : bites * 2), y = 96 - (t > 5200 && t < 6400 && (t / 200 & 1) ? 2 : 0), w = 10 - 2 * bites;
+        rect(36, 106, 48, 1, VOLC2);
+        if (w > 0) { const int l = cake + 2 * bites; rect(l, 99, w, 7, 7); rect(l, 99, w, 2, 4); rect(l, 102, w, 1, 17); if (bites < 3) rect(cake + 4, 96, 2, 3, 17); }
+        for (j = 0; j < 10; j++) for (i = 0; i < 14; i++) if (CATS[j] >> i & 1) rect(x + i, y + j, 1, 1, WHITE);   /* facing the cake */
+        if (chew) { rect(x + 7, y + 5, 3, 2, 17); for (i = 0; i < 3; i++) rect(x + 12 + i * 2, 97 + (i * 5 + t / 60) % 8, 1, 1, 6); }   /* mouth open, crumbs */
+        if (t > 5200 && t < 6400) { rect(x + 12, 90, 2, 2, 17); rect(x + 15, 90, 2, 2, 17); rect(x + 12, 92, 5, 1, 17); rect(x + 13, 93, 3, 1, 17); rect(x + 14, 94, 1, 1, 17); }   /* a heart */
+    }
 }
 static void dial(int col, const char *name, const char *val, int v, int lo, int hi, int c)
 {
@@ -165,6 +173,7 @@ void ui_draw(uint32_t ms)
 {
     int i; now_ = ms;
     if (S.fresh) { tell(S.fresh == 2 ? "ALL BETTER! CAKE!" : "POP!", ""); S.fresh = 0; }
+    if (S.phase != PH_DEAD) dead_ms = ms;
     if (S.editing) edit_(); else if (S.phase == PH_CRASH) blue(); else if (S.phase == PH_BOOT) boot(); else if (S.phase == PH_DEAD) dead(); else desk();
     for (i = 0; i < 27; i++) led_key[i] = 0; for (i = 0; i < B_COUNT; i++) led_btn[i] = 0;
     if (S.phase == PH_PLAY) {

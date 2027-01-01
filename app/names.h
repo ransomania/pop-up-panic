@@ -148,3 +148,4 @@
 #define CALFONT pop_CALFONT
 #define NOTICE pop_NOTICE
 #define PH_DEAD pop_PH_DEAD
+#define dead_ms pop_dead_ms
