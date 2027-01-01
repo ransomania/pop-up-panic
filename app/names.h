@@ -155,3 +155,6 @@
 #define put_ pop_put_
 #define in_ pop_in_
 #define dead_ms pop_dead_ms
+#define egg pop_egg
+#define egg_ pop_egg_
+#define egg_run pop_egg_run

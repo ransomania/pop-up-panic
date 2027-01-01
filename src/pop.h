@@ -32,6 +32,7 @@ typedef struct {
     uint8_t editing, solo, edit;
     uint8_t error;                                              /* which code this crash has */
     uint8_t code, want[4], got;                                 /* a crash: its key code, the four white keys that unlock it, how many are done */
+    uint16_t egg;                                               /* a secret: its clock in ms, 0 when it isn't there */
     uint8_t wrong;                                              /* wrong keys in this crash */
     uint8_t fresh;                                              /* a pop-up opened by itself: the screen says POP! */
 } state_t;
@@ -49,6 +50,8 @@ void eng_boot(float rate, uint32_t seed);
 void eng_run(float *l, float *r, uint32_t n);
 void eng_play(int on);
 void eng_crash(void);
+#define EGG_MS 9500u
+void eng_egg(void);
 int eng_unlock(int key);                                        /* a white key while it is crashed: 1 right, 0 wrong, 2 unlocked */
 int eng_is_open(int i);
 void eng_set(int i, int open);
@@ -59,6 +62,7 @@ void syn_boot(float rate);
 void syn_note(const pop_t *p, int note, float wild);
 void syn_cake(int cakes);                                       /* the start-up tune: the chord after so many cakes, 1 to 8 */
 void syn_alarm(int n);                                          /* the message's: 0 to 7 a toy fire engine falling asleep, 8 the cat */
+void syn_egg(int what);                                         /* 0 to 19 a cake lands, 20 the gulp, 21 a very happy cat */
 void syn_boom(void);
 void syn_blip(float hz, float s, float vol);
 void syn_chime(float hz);                                       /* a bell, as loud as the tune */
@@ -78,5 +82,6 @@ extern uint8_t ui_save;                                         /* SAVE: 1 wante
 enum { SAVED_OK, SAVED_ASK, SAVED_BAD };
 void ui_saved(int how);
 extern uint8_t ui_cpu;                                          /* how busy the sound is, in a hundred */
+extern uint8_t ui_mouse;                                        /* 1: played with a mouse, where three buttons are hard to hold */
 void ui_loaded(void);                                           /* P was replaced from outside */
 #endif

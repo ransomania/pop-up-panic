@@ -98,6 +98,12 @@ void syn_alarm(int n)                                           /* soft, and it 
     if (n < 8) { tone(0, f, 0.55f, TRI, v, n == 7 ? f * 0.55f : 0, 0, 0); tone(0, f * 2, 0.3f, SINE, v * 0.3f, n == 7 ? f * 1.1f : 0, 0, 0); }
     else if (n == 8) { tone(0, 440, 0.16f, TRI, 0.3f, 770, 0, 0); tone(0.16f, 770, 0.45f, TRI, 0.3f, 400, 0, 0); }
 }
+void syn_egg(int what)
+{
+    if (what < 20) { const float f = 220.f * exp2_((float)what / 12.f); tone(0, f, 0.09f, TRI, 0.26f, f * 1.3f, 0, 0); }
+    else if (what == 20) { tone(0, 420, 0.35f, SINE, 0.6f, 60, 0, 0); tone(0, 100, 0.14f, NOISE, 0.3f, 0, BAND, 900); tone(0.38f, 90, 0.2f, SINE, 0.5f, 190, 0, 0); }
+    else syn_cake(8);
+}
 void syn_cake(int cakes)                                        /* each cake adds a cat on top, and they all meow at once */
 {
     /* C3 G3 C4 E4 Bb4 D5 F5 Bb5 */
