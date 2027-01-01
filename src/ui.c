@@ -3,7 +3,8 @@
 #include "pop.h"
 #include "font.h"
 uint8_t fb[PIX * PIX] POP_POOL, led_key[27], led_btn[B_COUNT], ui_cpu;
-const char *ui_build = "BROWSER", *ui_saves = "SAVED";
+const char *ui_build = "BROWSER";
+uint8_t ui_save;
 const uint32_t PAL[32] = {0x000000, 0x2b1f5c, 0x5a2a7a, 0xa83a78, 0xe2605c, 0xf79a4b, 0xffc95e, 0xfff0b0, 0x1c5a86, 0x164870, 0x3f86b4, 0x3a1f4d, 0x7a3560,
     0x1f4a3c, 0xd9b8d0, 0xff5a2a, 0x2c2350, 0xc22f25, 0x14705d, 0x8a4b00, 0xffcf33, 0xf6f0df, 0xffffff, 0xcfc6e6, 0xc9bfdf, 0xdfd8ea, 0x1238c8, 0x7a1420, 0xa5262a, 0xb3261e, 0xa996ea, 0};
 enum { SEA = 8, SEA2, WAVE, VOLC, VOLC2, LAND, SMOKE, LAVA, NAVY, YELLOW = 20, PAPER, WHITE, DOTS, GRID, GRID2, BLUE, SKYRED, SKYRED2, FOOTRED };
@@ -11,6 +12,7 @@ enum { PG_TUNE, PG_SHAPE, PG_WORDS, PG_COUNT };
 
 /* ---- what the screen remembers ---- */
 static uint8_t page, at, note, line, place, held, touched, perf;  /* held: the step key that is down, + 1 */
+static uint8_t asking;                                          /* the question about another firmware's saves is up */
 static char say[24]; static uint32_t say_ms, now_;              /* the foot's words, until say_ms */
 static struct { pop_t p; uint8_t i; } undo_[48] POP_POOL; static int nundo; static int last_edit;
 static const uint8_t WHITEK[16] = {0, 2, 4, 6, 7, 9, 11, 12, 14, 16, 18, 19, 21, 23, 24, 26}, BLACKK[11] = {1, 3, 5, 8, 10, 13, 15, 17, 20, 22, 25};
@@ -110,7 +112,7 @@ static void blue(void)                                          /* the crash: a 
     text(3, 47, "YOUR KEY CODE:", WHITE); text(3, 57, CODE[S.code % NCODE][0], YELLOW); text(3, 66, CODE[S.code % NCODE][1], YELLOW);
     text(3, 78, "TO UNLOCK, PRESS", WHITE);
     for (i = 0; i < 4; i++) { b[0] = 0; num(b, S.want[i] + 1); if (i < S.got) rect(1 + i * 30, 87, 28, 18, YELLOW); big_(15 + i * 30, 88, b, i < S.got ? BLUE : WHITE); }
-    b[0] = 0; if (S.presses) { cat(b, "KEYS LEFT: "); num(b, PRESSES - S.presses); } else if (!(S.boot >> 3 & 1)) { cat(b, "BLAME "); cat(b, S.nopen ? P[S.open[S.nopen - 1]].w[0] : "NOBODY"); } else { cat(b, "ERROR: "); cat(b, ERROR_[S.error % NERROR]); }
+    b[0] = 0; if (S.wrong) { cat(b, S.got ? "TRIES LEFT: " : "START AGAIN! LEFT: "); num(b, TRIES - S.wrong); } else if (!(S.boot >> 3 & 1)) { cat(b, "BLAME "); cat(b, S.nopen ? P[S.open[S.nopen - 1]].w[0] : "NOBODY"); } else { cat(b, "ERROR: "); cat(b, ERROR_[S.error % NERROR]); }
     text(3, 110, b, WHITE);
 }
 static void boot(void)                                          /* starting up: a cat eats its way along eight cakes */
@@ -139,6 +141,16 @@ static void dead(void)                                          /* the message, 
         if (chew) { rect(x + 7, y + 5, 3, 2, 17); for (i = 0; i < 3; i++) rect(x + 12 + i * 2, 97 + (i * 5 + t / 60) % 8, 1, 1, 6); }   /* mouth open, crumbs */
         if (t > 5200 && t < 6400) { rect(x + 12, 90, 2, 2, 17); rect(x + 15, 90, 2, 2, 17); rect(x + 12, 92, 5, 1, 17); rect(x + 13, 93, 3, 1, 17); rect(x + 14, 94, 1, 1, 17); }   /* a heart */
     }
+}
+static void ask(void)                                           /* the save space holds something that isn't ours */
+{
+    rect(0, 0, SCR, SCR, NAVY); rect(4, 6, 112, 100, PAPER); rect(4, 6, 112, 11, 17); mid(60, 8, "WAIT!", WHITE);
+    mid(60, 22, "ANOTHER FIRMWARE", NAVY); mid(60, 31, "HAS SAVES HERE.", NAVY); mid(60, 40, "SAVING WIPES THEM.", 17);
+    mid(60, 56, "SAVE: WIPE THEM", NAVY); mid(60, 65, "AND SAVE MINE", NAVY); mid(60, 81, "HOME: NO,", NAVY); mid(60, 90, "LEAVE THEM", NAVY);
+}
+void ui_saved(int how)
+{
+    if (how == SAVED_ASK) asking = 1; else tell(how == SAVED_OK ? "SAVED!" : "IT DIDN'T SAVE", "");
 }
 static void dial(int col, const char *name, const char *val, int v, int lo, int hi, int c)
 {
@@ -174,13 +186,14 @@ void ui_draw(uint32_t ms)
     int i; now_ = ms;
     if (S.fresh) { tell(S.fresh == 2 ? "ALL BETTER! CAKE!" : "POP!", ""); S.fresh = 0; }
     if (S.phase != PH_DEAD) dead_ms = ms;
-    if (S.editing) edit_(); else if (S.phase == PH_CRASH) blue(); else if (S.phase == PH_BOOT) boot(); else if (S.phase == PH_DEAD) dead(); else desk();
+    if (asking) ask(); else if (S.editing) edit_(); else if (S.phase == PH_CRASH) blue(); else if (S.phase == PH_BOOT) boot(); else if (S.phase == PH_DEAD) dead(); else desk();
     for (i = 0; i < 27; i++) led_key[i] = 0; for (i = 0; i < B_COUNT; i++) led_btn[i] = 0;
     if (S.phase == PH_PLAY) {
         for (i = 0; i < 16; i++) led_key[WHITEK[i]] = S.editing ? (S.on && S.step == i ? (P[S.edit].p[i] < NNOTE ? 1 : 2) : P[S.edit].p[i] < NNOTE ? 2 : 0) : eng_is_open(i) ? (S.on && P[i].p[S.step] < NNOTE ? 1 : 2) : 0;
         for (i = 0; i < NNOTE; i++) led_key[BLACKK[i]] = 1;
     }
     if (S.phase == PH_CRASH) for (i = 0; i < 16; i++) { int k; led_key[WHITEK[i]] = 1; for (k = 0; k < S.got; k++) if (S.want[k] == i) led_key[WHITEK[i]] = 2; }
+    led_btn[B_SAVE] = asking || ui_save ? 2 : 1;
     led_btn[B_PLAY] = S.on ? (S.step & 3 ? 1 : 2) : 1; led_btn[B_EDIT] = S.editing ? 2 : 1; led_btn[B_HOME] = 1; led_btn[B_REC] = S.editing ? 0 : S.danger ? 2 : 1;
     if (S.editing) { led_btn[B_FX] = nundo ? 1 : 0; led_btn[B_SEQ] = S.solo ? 2 : 1; led_btn[B_ARP] = led_btn[B_LFO] = led_btn[B_SEL] = 1; }
 }
@@ -203,11 +216,12 @@ static void set_note(int n)
 }
 static void pick(int i) { S.edit = (uint8_t)i; at = 0; place = 0; last_edit = -1; if (S.editing) eng_set(i, 1); }
 void ui_loaded(void) { nundo = 0; last_edit = -1; tell("LOADED", ""); }
-void ui_boot(void) { page = at = note = line = place = held = touched = 0; perf = 1; nundo = 0; last_edit = -1; say[0] = 0; say_ms = 0; }
+void ui_boot(void) { page = at = note = line = place = held = touched = asking = ui_save = 0; perf = 1; nundo = 0; last_edit = -1; say[0] = 0; say_ms = 0; }
 
 void ui_key(int k, int down)
 {
     int i, w = -1, b = -1;
+    if (asking) { if (down) { asking = 0; tell("NOT SAVED", ""); } return; }
     for (i = 0; i < 16; i++) if (WHITEK[i] == k) w = i;
     for (i = 0; i < 11; i++) if (BLACKK[i] == k) b = i;
     if (S.phase == PH_CRASH) { if (w >= 0 && down) eng_unlock(w); return; }
@@ -231,7 +245,8 @@ void ui_btn(int b, int down)
     if (!down) return;
     if (b == B_PLAY) { eng_play(!S.on); say_ms = now_; return; }
     if (b == B_REC && !S.editing) { eng_crash(); return; }
-    if (b == B_SAVE) { tell(ui_saves, ""); return; }
+    if (asking) { asking = 0; if (b == B_SAVE) ui_save = 2; else tell("NOT SAVED", ""); return; }
+    if (b == B_SAVE) { if (S.phase != PH_PLAY) return; ui_save = 1; if (S.on) tell("SAVES AT STOP", ""); return; }
     if (b == B_GLO) { tell(ui_build, ui_cpu ? " CPU " : ""); if (ui_cpu) { num(say, ui_cpu); cat(say, "%"); } return; }
     if (S.phase != PH_PLAY) return;
     if (b == B_EDIT || (b == B_HOME && S.editing)) { S.editing = !S.editing; S.solo = 0; S.danger = 0; held = 0; page = PG_TUNE; if (S.editing) pick(S.edit); return; }

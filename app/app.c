@@ -3,7 +3,7 @@
  * Leo Kuroshita under it), after Insular's app.c. The platform keeps the boot, USB, the audio interrupt and the update entry;
  * this file defines its app_* hooks and hands the panel and the screen to src/, the same code as the browser's.
  *   python3 tessera/tools/build.py --app .
- * A TEST BUILD: IT SAVES NOTHING. The flash driver may write where an update is staged, and nowhere else. */
+ * It writes one flash sector, SV_AT, for the pop-ups (src/save.c), and only when SAVE is pressed. */
 #include "build_options.h"
 #ifndef MELODEE_CACHE_RAM
 #define MELODEE_CACHE_RAM 0
@@ -27,7 +27,10 @@
 #ifndef MELODEE_VERSION
 #define MELODEE_VERSION "v0.1-dev"
 #endif
-#define FL_RANGE_OK(off, n) (FL_IN(off, n, FL_OTA_LO, FL_OTA_HI))
+/* the save sector, which others use too (Reel, Insular, Rinse, Strofa, one copy of Tessera MIDI's project 4): SAVE asks before
+ * it replaces what isn't ours. The driver may write there and where an update is staged, nowhere else */
+#define SV_AT 0xF9000u
+#define FL_RANGE_OK(off, n) (FL_IN(off, n, SV_AT, SV_AT + 0x1000u) || FL_IN(off, n, FL_OTA_LO, FL_OTA_HI))
 #define APP_USB_BCD 0x0D01
 #define APP_USB_STR2 {26, 3, 'P', 0, 'o', 0, 'p', 0, '-', 0, 'u', 0, 'p', 0, ' ', 0, 'P', 0, 'a', 0, 'n', 0, 'i', 0, 'c', 0}
 #define APP_USB_STR3 {20, 3, 'P', 0, 'o', 0, 'p', 0, '-', 0, 'u', 0, 'p', 0, ' ', 0, 'I', 0, 'n', 0}
@@ -88,6 +91,7 @@ static void crash_where(char *b, uint32_t audio, uint32_t stage, uint32_t page, 
 #include "../src/synth.c"
 #include "../src/engine.c"
 #include "../src/ui.c"
+#include "../src/save.c"
 enum { BTNS = B_COUNT, KNOBS_ = K_COUNT };
 #include "names_end.h"
 #define DEV_LIGHTS 2                                    /* a button that can be pressed glows a little */
@@ -99,11 +103,13 @@ static int crow_wants(void) { return 0; }
 static uint32_t crow_take(uint8_t *b, uint32_t max) { (void)b; (void)max; return 0; }
 static void crow_in(const uint8_t *b, uint32_t n) { (void)b; (void)n; }
 
+static void pop_load(void);                             /* after the driver, below */
+static void pop_save(void);
 static uint32_t pop_master = 1024u;
 static void app_boot_settings(void) { ux.bg = 0; ux.theme = ux.text = ux.ink = 0xFFFFu; }
 static void app_boot_clock(uint32_t mhz) { (void)mhz; }
 static void app_boot_splash(void) { lcd_fill(0, 0, 240, 240, 0); }
-static void app_boot_state(void) { eng_boot(44100.0f, fm1_ticks() * 2654435761u); ui_boot(); ui_build = POP_BUILD; ui_saves = "CAN'T SAVE YET"; }
+static void app_boot_state(void) { eng_boot(44100.0f, fm1_ticks() * 2654435761u); ui_boot(); ui_build = POP_BUILD; pop_load(); }
 static void app_boot_cores(void) {}
 static void app_boot_start(void) {}
 static void app_boot_shown(void) {}
@@ -171,6 +177,7 @@ static void app_frame(uint32_t m)
     for (i = 0; i < 27u; i++) if (up >> i & 1u) TOUCH(ui_key((int)i, 0));
     up = (btns_were | press) & ~btns; btns_were = btns;
     for (i = 0; i < (uint32_t)BTNS; i++) if (up >> BTN[i] & 1u) TOUCH(ui_btn((int)i, 0));
+    if (ui_save && !pop_S.on) pop_save();               /* (only while stopped: the sound pauses for it) */
     if (m - shown < 33u) return;
     shown = m;
     ui_cpu = (uint8_t)(pop_cpu * 100u >> 8);
@@ -208,6 +215,29 @@ static uint32_t app_audio_done(uint32_t all)
 #include "storage_hw.c"
 #include "ota.c"
 #include "ota_hw.c"
+static uint8_t pop_rec[SV_SIZE] POP_POOL;
+static void pop_load(void) { if (flash_ok && !st_read(SV_AT, pop_rec, SV_SIZE)) sv_load(pop_rec); }
+static void pop_save(void)                              /* erased, written and read back; twice at most */
+{
+    uint8_t r[64];
+    uint32_t tries, i, j;
+    const int sure = ui_save == 2;
+    ui_save = 0;
+    if (!flash_ok || st_read(SV_AT, pop_rec, SV_SIZE)) { ui_saved(SAVED_BAD); return; }
+    if (sv_what(pop_rec) == SV_OTHER && !sure) { ui_saved(SAVED_ASK); return; }
+    sv_pack(pop_rec);
+    for (tries = 0; tries < 2u; tries++) {
+        fm1_wdt_feed();
+        if (st_erase(SV_AT) || st_prog(SV_AT, pop_rec, SV_SIZE)) continue;
+        for (i = 0; i < SV_SIZE; i += sizeof r) {
+            if (st_read(SV_AT + i, r, sizeof r)) break;
+            for (j = 0; j < sizeof r && r[j] == pop_rec[i + j]; j++) {}
+            if (j < sizeof r) break;
+        }
+        if (i >= SV_SIZE) { ui_saved(SAVED_OK); return; }
+    }
+    ui_saved(SAVED_BAD);
+}
 static void app_boot_storage(void)                      /* what an interrupted update left */
 {
     uint32_t f = irq_save(), jid = FL_FAR(fl_jedec_ram)();

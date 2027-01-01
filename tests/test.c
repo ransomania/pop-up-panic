@@ -3,7 +3,7 @@
 #include <stdio.h>
 #include <string.h>
 #include <stdlib.h>
-#include "../src/pop.h"
+#include "../src/save.h"
 static float L[512], R[512]; static uint32_t ms; static float peak; static double sum; static long ns;
 #define OK(c) do { if (!(c)) { printf("FAIL line %d: %s\n", __LINE__, #c); exit(1); } } while (0)
 static void run(int blocks) { while (blocks--) { eng_run(L, R, 512); for (int i = 0; i < 512; i++) { float a = L[i] < 0 ? -L[i] : L[i]; OK(a <= 1.f); if (a > peak) peak = a; sum += a * a; ns++; } ms += 12; } }
@@ -33,19 +33,29 @@ int main(void)
     /* the key code: the right four keys unlock it, a wrong one starts them again, and left alone it stays locked */
     for (int i = 0; i < NCODE; i++) for (int j = 0; j < 2; j++) OK(strlen(CODE[i][j]) <= 19);
     eng_boot(44100, 7); ui_boot(); ui_btn(B_REC, 1); OK(S.phase == PH_CRASH); run(20);
-    tap(W[S.want[0]]); tap(W[S.want[1]]); OK(S.got == 2); shot("code"); tap(W[S.want[0]]); OK(S.got == 0 && S.phase == PH_CRASH);
+    tap(W[S.want[0]]); tap(W[S.want[1]]); OK(S.got == 2); shot("code"); tap(W[S.want[3]]); OK(S.got == 0 && S.phase == PH_CRASH);
     for (int i = 0; i < 4; i++) tap(W[S.want[i]]);
     OK(S.phase == PH_BOOT); peak = 0; { int i = 0; while (S.phase == PH_BOOT && i < 86 * 20) { run(1); i++; } OK(i > 250 && i < 450); } OK(peak > 0.25f);   /* the start-up tune is heard */ OK(S.phase == PH_PLAY && S.nopen == 1 && S.open[0] == 0); shot("unlocked");
     for (int n = 0; n < NCODE * 4; n++) { int c = S.code; eng_crash(); OK(S.phase == PH_CRASH && S.code != c); char f[8] = "code0"; f[4] += S.code; if (n & 1) S.boot = 8; shot(f); eng_play(0); }
     ui_btn(B_REC, 1); run(86 * 120); OK(S.phase == PH_CRASH); ui_btn(B_PLAY, 1); OK(S.phase == PH_PLAY && !S.on);   /* PLAY is the way out */
-    /* ten keys in all, right or wrong, then the message until PLAY or the power; the tenth may still unlock it */
-    eng_boot(44100, 7); ui_boot(); ui_btn(B_REC, 1); for (int i = 0; i < 3; i++) tap(W[S.want[i]]); OK(S.got == 3); for (int i = 0; i < 6; i++) tap(W[S.want[1]]); OK(S.phase == PH_CRASH && S.presses == 9); shot("left");
+    /* ten wrong keys, and right ones are free, then the message until PLAY or the power */
+    eng_boot(44100, 7); ui_boot(); ui_btn(B_REC, 1); for (int i = 0; i < 3; i++) tap(W[S.want[i]]); OK(S.got == 3 && !S.wrong); for (int i = 0; i < 9; i++) { tap(W[S.want[0]]); tap(W[S.want[3]]); } OK(S.phase == PH_CRASH && S.wrong == 9); shot("left");
     ui_draw(ms); uint32_t d0 = ms;
     tap(W[S.want[1]]); OK(S.phase == PH_DEAD); run(20); peak = 0; run(300); OK(peak > 0.15f && peak < 0.6f); run(86 * 4); peak = 0; run(86 * 60); OK(peak < 0.001f); OK(S.phase == PH_DEAD); tap(3);   /* an alarm, not loud, and then quiet */ ui_turn(K_1, 1); { static const int T[6] = {600, 1400, 1700, 2900, 4200, 5500}; uint32_t m0 = d0 + 7000 * ((ms - d0) / 7000 + 1); for (int i = 0; i < 6; i++) { char f[8] = "dead0"; f[4] += i; ms = m0 + T[i]; shot(f); } } OK(S.phase == PH_DEAD);
-    ui_btn(B_PLAY, 1); OK(S.phase == PH_PLAY && !S.on); eng_crash(); OK(S.presses == 0);
-    for (int i = 0; i < 6; i++) tap(W[S.want[1]]);
+    ui_btn(B_PLAY, 1); OK(S.phase == PH_PLAY && !S.on); eng_crash(); OK(S.wrong == 0);
+    for (int i = 0; i < 9; i++) tap(W[S.want[1]]);
     for (int i = 0; i < 4; i++) tap(W[S.want[i]]);
     OK(S.phase == PH_BOOT); eng_play(0);
+    /* two right, then from the first again: that is a fresh start, not a wrong key */
+    eng_crash(); tap(W[S.want[0]]); tap(W[S.want[1]]); for (int i = 0; i < 4; i++) tap(W[S.want[i]]);
+    OK(S.phase == PH_BOOT && S.wrong == 0); eng_play(0);
+    /* the saved record: ours comes back whole; blank, another's or one bit wrong is never loaded */
+    { static uint8_t b[SV_SIZE], z[SV_SIZE]; memset(z, 0xFF, sizeof z); OK(sv_what(z) == SV_BLANK && !sv_load(z));
+      eng_boot(44100, 7); strcpy(P[3].w[0], "MINE"); P[3].v = 13; S.bpm = 99; sv_pack(b); OK(sv_what(b) == SV_OURS);
+      eng_boot(44100, 7); OK(strcmp(P[3].w[0], "MINE")); OK(sv_load(b) && !strcmp(P[3].w[0], "MINE") && P[3].v == 13 && S.bpm == 99);
+      eng_boot(44100, 7); for (unsigned i = 0; i < SV_SIZE * 8; i += 7) { b[i / 8] ^= 1 << i % 8; OK(sv_what(b) == SV_OTHER && !sv_load(b)); b[i / 8] ^= 1 << i % 8; } OK(!memcmp(P, FACTORY, sizeof P)); }
+    /* SAVE waits for a stop; the question takes SAVE for yes, and any key for no */
+    ui_boot(); eng_play(1); ui_btn(B_SAVE, 1); OK(ui_save == 1); ui_save = 0; eng_play(0); ui_saved(SAVED_ASK); shot("ask"); tap(0); OK(!ui_save && eng_is_open(0)); ui_saved(SAVED_ASK); ui_btn(B_HOME, 1); OK(!ui_save && S.nopen); ui_saved(SAVED_ASK); ui_btn(B_SAVE, 1); OK(ui_save == 2); ui_save = 0;
     /* polite: nothing opens */
     eng_boot(44100, 7); ui_boot(); ui_turn(K_1, -20); eng_play(1); run(86 * 20); OK(S.nopen == 3); ui_btn(B_HOME, 1); run(200); OK(S.nopen == 0); shot("empty");
     /* edit: add, take away, hold and change, undo */

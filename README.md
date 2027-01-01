@@ -7,7 +7,7 @@ them, or let them pile up until the whole thing crashes, on the beat, and turns 
 
 It is a music toy. It contains no virus and does nothing to your computer.
 
-**State:** runs in the browser, and there is a test build for the FM-1, which has run on a real one. It saves nothing yet.
+**State:** runs in the browser, and there is a test build for the FM-1, which has run on a real one. SAVE keeps the pop-ups on it.
 
 ## What is here
 
@@ -34,7 +34,9 @@ What is on `main` is on [the site](https://ransomania.github.io/pop-up-panic/ins
 the foot: in that zip, `install-pop-up-panic.html` holds the build and installs it.
 
 - Identity FM-1_767 (P-O-P on a phone's keys), USB 0x0D01.
-- It writes nothing to the flash but an update. `tests/app_test.c` checks that.
+- SAVE keeps the 16 pop-ups and the knobs in one flash sector, 0xF9000 (`src/save.c`), once the tune is stopped. Reel, Insular,
+  Rinse, Strofa and one copy of Tessera MIDI's project 4 use that sector too, so it asks before it replaces anything that isn't
+  ours. There is no second copy: a power cut during a save can lose it. It writes nowhere else but an update; `tests/app_test.c` checks that.
 - OCT- and OCT+ held for five seconds: update mode. OCT- held alone while switching on: the way back if it won't start.
 - GLO shows the build's number and how busy the sound is.
 - `./firmware.sh` builds it on a Linux PC with JieLi's toolchain.

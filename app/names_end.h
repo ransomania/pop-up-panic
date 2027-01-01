@@ -154,5 +154,12 @@
 #undef PH_DEAD
 #undef CALS
 #undef CALROWS
-#undef PRESSES
+#undef TRIES
+#undef asking
+#undef ask
+#undef crc_
+#undef word_
+#undef put_
+#undef in_
+#undef OWNER
 #undef dead_ms

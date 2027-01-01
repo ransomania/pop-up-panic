@@ -148,4 +148,10 @@
 #define CALFONT pop_CALFONT
 #define NOTICE pop_NOTICE
 #define PH_DEAD pop_PH_DEAD
+#define asking pop_asking
+#define ask pop_ask
+#define crc_ pop_crc_
+#define word_ pop_word_
+#define put_ pop_put_
+#define in_ pop_in_
 #define dead_ms pop_dead_ms

@@ -16,7 +16,7 @@
 enum { B_FX, B_SEL, B_ENV, B_LFO, B_EDIT, B_GLO, B_HOME, B_SAVE, B_ARP, B_SEQ, B_PLAY, B_REC, B_OCTD, B_OCTU, B_COUNT };
 enum { K_SELECT, K_ALGO, K_PRESETS, K_1, K_2, K_3, K_4, K_COUNT };
 enum { PH_PLAY, PH_CRASH, PH_BOOT, PH_DEAD };                   /* dead: the message, until PLAY or the power */
-#define PRESSES 10                                              /* a crash takes so many keys, right or wrong */
+#define TRIES 10                                                /* a crash takes so many wrong keys; right ones are free */
 /* one pop-up. FIXED: 51 bytes, the web page reads and writes it */
 typedef struct {
     char w[3][LETTERS + 1];                                     /* its title and two lines */
@@ -32,7 +32,7 @@ typedef struct {
     uint8_t editing, solo, edit;
     uint8_t error;                                              /* which code this crash has */
     uint8_t code, want[4], got;                                 /* a crash: its key code, the four white keys that unlock it, how many are done */
-    uint8_t presses;                                            /* keys pressed in this crash */
+    uint8_t wrong;                                              /* wrong keys in this crash */
     uint8_t fresh;                                              /* a pop-up opened by itself: the screen says POP! */
 } state_t;
 extern pop_t P[NPOP];
@@ -73,7 +73,10 @@ void ui_key(int k, int down);
 void ui_btn(int b, int down);
 void ui_turn(int role, int n);
 void ui_draw(uint32_t ms);
-extern const char *ui_build, *ui_saves;                         /* the host's: which build this is, and what SAVE says */
+extern const char *ui_build;                                    /* the host's: which build this is */
+extern uint8_t ui_save;                                         /* SAVE: 1 wanted, 2 wanted over another firmware's. The host does it, then calls ui_saved */
+enum { SAVED_OK, SAVED_ASK, SAVED_BAD };
+void ui_saved(int how);
 extern uint8_t ui_cpu;                                          /* how busy the sound is, in a hundred */
 void ui_loaded(void);                                           /* P was replaced from outside */
 #endif

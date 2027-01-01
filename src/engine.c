@@ -61,16 +61,16 @@ static void crash_(void)                                        /* never the sam
     S.code = (uint8_t)((S.code + 1 + eng_random(NCODE - 1)) % NCODE); S.got = 0;
     for (i = 0; i < 4; i++) do { S.want[i] = (uint8_t)eng_random(16); for (k = 0; k < i && S.want[k] != S.want[i]; k++) {} } while (k < i);
     S.error = (uint8_t)((S.error + 1 + eng_random(NERROR - 1)) % NERROR);
-    syn_boom(); S.phase = PH_CRASH; S.boot = 0; S.presses = 0; S.danger = 0;
+    syn_boom(); S.phase = PH_CRASH; S.boot = 0; S.wrong = 0; S.danger = 0;
 }
 int eng_unlock(int key)
 {
     static const float UP[4] = {392.f, 493.9f, 587.3f, 784.f};
     if (S.phase != PH_CRASH) return 0;
-    S.presses++;
-    if (key != S.want[S.got]) { S.got = 0; syn_blip(70, 0.35f, 0.25f); syn_blip(74, 0.35f, 0.25f); }
+    if (key != S.want[S.got] && key == S.want[0]) { S.got = 1; syn_chime(UP[0]); }   /* starting again from the first is right, not wrong */
+    else if (key != S.want[S.got]) { S.got = 0; S.wrong++; syn_blip(70, 0.35f, 0.25f); syn_blip(74, 0.35f, 0.25f); }
     else { syn_chime(UP[S.got]); S.got++; }
-    if (S.got < 4) { if (S.presses >= PRESSES) { S.phase = PH_DEAD; S.boot = 0; pos = 0; } return S.got != 0; }
+    if (S.got < 4) { if (S.wrong >= TRIES) { S.phase = PH_DEAD; S.boot = 0; pos = 0; } return S.got != 0; }
     S.phase = PH_BOOT; S.wait = 3; S.boot = 0; pos = 0;         /* two bars of starting up, then there is the cake */
     return 2;
 }
