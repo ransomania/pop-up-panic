@@ -106,9 +106,10 @@ static void desk(void)
     for (i = 0; i < S.nopen; i++) window(S.open[i]);
     if (S.danger) for (i = 0; i < (5 - S.danger) * 3; i++) { int x = (i * 33 + 10) % 116, y = 14 + (i * 20 + S.step * 5) % 90; rect(x, y, 4, 4, YELLOW); rect(x + 1, y + 1, 2, 2, LAVA); }
     if (S.danger) {                                             /* 4...3...2...1... and then PANIC!: a number a bar, a dot a beat */
-        static const char COUNT[] = "4...3...2...1..."; int n = (4 - S.danger) * 4 + 1 + (S.step >> 2);
-        for (i = 0; i < n && i < 16; i++) b[i] = COUNT[i];
-        b[i] = 0; rect(0, 100, SCR, 20, FOOTRED); thin_(120 - thin_(0, -40, COUNT, WHITE) / 2, 102, b, WHITE);
+        static const char COUNT[] = "4...3...2...1..."; int x, n = (5 - S.danger) * 4;
+        for (i = 0; i < n; i++) b[i] = COUNT[i];
+        b[n] = 0; x = 120 - thin_(0, -40, b, WHITE) / 2; b[n - 3 + (S.step >> 2)] = 0;   /* in the middle: room for this number's dots */
+        rect(0, 100, SCR, 20, FOOTRED); thin_(x, 102, b, WHITE);
         if ((int32_t)(say_ms - now_) > 0) { rect(0, 90, SCR, 10, FOOTRED); mid(60, 91, say, YELLOW); }
     } else if ((int32_t)(say_ms - now_) > 0) foot(say, NAVY, YELLOW);
     else foot(!S.on ? "PRESS PLAY" : S.nopen ? "" : "SO QUIET...", NAVY, YELLOW);

@@ -62,6 +62,8 @@ int main(void)
       OK(S.phase == PH_PLAY && !S.on && !S.cold && S.nopen == s0.nopen && !memcmp(S.open, s0.open, sizeof S.open)); run(300); peak = 0; run(200); OK(peak < 0.001f);
       for (int b = 0; b < B_COUNT; b++) { eng_start(); ui_turn(K_1, 1); OK(S.cold); ui_btn(b, 1); ui_btn(b, 0); OK(!S.cold && S.phase == PH_PLAY && !S.on && !S.editing && !ui_save && S.nopen == s0.nopen); }
       eng_start(); tap(W[1]); OK(!S.cold && S.nopen == s0.nopen); eng_start(); while (S.phase == PH_BOOT) run(1); ui_btn(B_PLAY, 1); OK(S.on && S.phase == PH_PLAY); eng_boot(44100, 7); ui_boot(); }
+    /* the countdown: four bars, then the crash */
+    eng_boot(44100, 7); ui_boot(); eng_play(1); S.pushy = 0; for (int i = 0; i < 12; i++) eng_set(i, 1); S.limit = 10; { int was = 9, seen = 0; for (int i = 0; i < 86 * 12 && S.phase == PH_PLAY; i++) { run(1); if (S.danger != was && S.danger) { OK(was == 9 || was == 0 || S.danger == was - 1); was = S.danger; seen++; } if (S.step == 13 && S.danger) { char f[8] = "count0"; f[5] += S.danger; shot(f); } } OK(seen == 4 && S.phase == PH_CRASH); } eng_play(0); eng_boot(44100, 7); ui_boot();
     /* three buttons held in their order, and only so */
     { static const int B[6][3] = {{B_HOME, B_FX, B_GLO}, {B_FX, B_GLO, B_HOME}, {B_GLO, B_HOME, B_FX}, {B_FX, B_HOME, B_SEQ}, {B_FX, B_FX, B_GLO}, {B_HOME, B_GLO, B_FX}};
       eng_crash(); while (S.phase == PH_CRASH) tap(W[S.want[3]]);
