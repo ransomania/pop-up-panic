@@ -50,6 +50,6 @@ def main():
     v, p = level(x[:a], 900, .25), x[b:][:int(.07 * SR)]; v[-300:] *= np.linspace(1, 0, 300); p = p * np.exp(-np.arange(len(p)) / (.025 * SR))
     print(write([("NOPE", done(robot(np.concatenate([v, np.zeros(int(.06 * SR)), p / abs(p).max() * .6])))),
                  ("READ", done(np.concatenate([say("Your P C has been destroyed.", 150, 30, 90), np.zeros(int(.19 * SR)), say("Turn the F M one, off, and on.", 150, 30, 90)]))),
-                 ("HI", done(robot(say("Hi, I'm F M two!", 165, 60, 0))))]), "bytes")
+                 ("HI", done(robot(say("Hi, I'm F M two!", 150, 45, 0))))]), "bytes")
 
 if __name__ == "__main__": main()
