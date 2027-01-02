@@ -114,7 +114,7 @@ static void desk(void)
     } else if ((int32_t)(say_ms - now_) > 0) foot(say, NAVY, YELLOW);
     else foot(!S.on ? "PRESS PLAY" : S.nopen ? "" : "SO QUIET...", NAVY, YELLOW);
 }
-static void bot(void)                                           /* FM-Bot: knobs for ears, keys for teeth, a mouth that moves when he talks */
+static void bot(void)                                           /* Fm-2: knobs for ears, keys for teeth, a mouth that moves when he talks */
 {
     const int t = S.bot, y = t < 400 ? 110 - t / 8 : t > (int)BOT_MS - 400 ? 60 + (t - (int)BOT_MS + 400) / 8 : 60, talk = syn_talking(), wave = t / 200 & 1, blink = t % 1500 > 1380; int i;
     rect(91, y - 7, 2, 7, NAVY); rect(89, y - 10, 6, 5, talk && t / 120 & 1 ? YELLOW : LAVA);                   /* the lamp on top */
@@ -129,7 +129,7 @@ static void bot(void)                                           /* FM-Bot: knobs
     rect(105, y + 29, 7, 4, NAVY); rect(110 + wave * 2, y + 17, 4, 15, NAVY); rect(109 + wave * 4, y + 12, 6, 6, YELLOW);      /* he waves */
     if (t > 500 && t < (int)BOT_MS - 400) {
         rect(3, 61, 60, 37, NAVY); rect(4, 62, 58, 35, WHITE); rect(62, 72, 4, 6, NAVY); rect(61, 73, 4, 4, WHITE); rect(66, 74, 2, 2, NAVY);
-        thin_(66 - thin_(0, -40, "Hi I'm", NAVY) / 2, 63, "Hi I'm", NAVY); thin_(66 - thin_(0, -40, "fm-bot.", NAVY) / 2, 79, "fm-bot.", NAVY);
+        thin_(66 - thin_(0, -40, "Hi I'm", NAVY) / 2, 63, "Hi I'm", NAVY); thin_(66 - thin_(0, -40, "Fm-2.", NAVY) / 2, 79, "Fm-2.", NAVY);
     }
 }
 static uint32_t nope_ms;
@@ -285,7 +285,7 @@ static void pick(int i) { S.edit = (uint8_t)i; at = 0; place = 0; last_edit = -1
 void ui_loaded(void) { eng_words(); nundo = 0; last_edit = -1; tell("LOADED", ""); }
 void ui_boot(void) { page = at = note = line = place = held = touched = asking = ui_save = 0; perf = 1; nundo = 0; last_edit = -1; say[0] = 0; say_ms = 0; }
 
-static void bye(void) { S.bot = 0; syn_hush(); }                /* FM-Bot is never in the way */
+static void bye(void) { S.bot = 0; syn_hush(); }                /* Fm-2 is never in the way */
 void ui_key(int k, int down)
 {
     int i, w = -1, b = -1;

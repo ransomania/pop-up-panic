@@ -106,7 +106,7 @@ void syn_buzz(void)                                             /* wrong! a quiz
 {
     int i; for (i = 0; i < 3; i++) { const float t = 0.11f * (float)i; tone(t, 98, 0.24f, SAW, 0.42f, 0, LOW, 1500); tone(t, 104.5f, 0.24f, SQUARE, 0.26f, 0, LOW, 1100); }
 }
-void syn_hi(void) { talk(HI_AT, HI_END); }                      /* FM-Bot */
+void syn_hi(void) { talk(HI_AT, HI_END); }                      /* Fm-2 */
 void syn_read(void) { talk(READ_AT, READ_END); }   /* the last screen's message, read out */
 int syn_talking(void) { return saying_; }
 void syn_hush(void) { saying_ = 0; }

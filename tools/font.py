@@ -7,7 +7,7 @@ from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont
 TTF = sys.argv[1] if len(sys.argv) > 1 else "/usr/share/fonts/truetype/liberation/LiberationSerif-Bold.ttf"
 CHARS, MORE, BIG = " ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!?.,'-+%&:", "{}^hybvrxf", "PANIC!0123456789OU-"
-THIN = "1234.PANIC!Himfbot-' "                                       # the countdown and what it ends in, and FM-Bot's words: not bold
+THIN = "1234.PANIC!HimF-' "                                       # the countdown and what it ends in, and Fm-2's words: not bold
 NOTICE = ["Your PC has been", "destroyed.", "Turn the FM-1", "off and on."]   # the message, in Carlito: the shapes of Calibri
 CAL = "".join(sorted(set("".join(NOTICE))))
 def glyphs(chars, size, up, rows, ttf=TTF):

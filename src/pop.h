@@ -37,7 +37,7 @@ typedef struct {
 #define HELLO3 15u
     uint8_t cold;                                               /* starting up because it was switched on, not after a crash */
 #define BOT_MS 4200u
-    uint16_t bot;                                               /* FM-Bot says hello: his clock in ms, 0 when he isn't there */
+    uint16_t bot;                                               /* Fm-2 says hello: his clock in ms, 0 when he isn't there */
     uint16_t egg;                                               /* a secret: its clock in ms, 0 when it isn't there */
     uint8_t wrong;                                              /* wrong keys in this crash */
     uint8_t fresh;                                              /* a pop-up opened by itself: the screen says POP! */

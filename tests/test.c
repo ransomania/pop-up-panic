@@ -61,7 +61,7 @@ int main(void)
     /* switched on: the cat, then the desktop, stopped and just as it was; anything pressed skips it, and does no more than that */
     eng_boot(44100, 7); ui_boot(); { state_t s0 = S; int i = 0; eng_start(); peak = 0; while (S.phase == PH_BOOT && i < 86 * 20) { run(1); i++; if (i == 60 || i == 110 || i == 200) { char f[8] = "cold0"; f[4] += i / 90; shot(f); } } OK(i > 250 && i < 450 && peak > 0.25f && peak < 0.95f);
       OK(S.phase == PH_PLAY && !S.on && !S.cold && S.nopen == s0.nopen && !memcmp(S.open, s0.open, sizeof S.open)); OK(S.bot);
-      run(20); { int i = 0; peak = 0; while (S.bot && i++ < 600) { run(1); if (i == 15 || i == 90 || i == 200) { char f[5] = "bot0"; f[3] += i / 80; shot(f); } } OK(i > 300 && i < 380 && peak > 0.25f && peak < 0.95f && !syn_talking()); }   /* FM-Bot says hello, and goes */
+      run(20); { int i = 0; peak = 0; while (S.bot && i++ < 600) { run(1); if (i == 15 || i == 90 || i == 200) { char f[5] = "bot0"; f[3] += i / 80; shot(f); } } OK(i > 300 && i < 380 && peak > 0.25f && peak < 0.95f && !syn_talking()); }   /* Fm-2 says hello, and goes */
       run(200); peak = 0; run(200); OK(peak < 0.001f);
       for (int k = 0; k < 3; k++) { eng_start(); while (S.phase == PH_BOOT) run(1); run(90); OK(S.bot && syn_talking()); if (!k) ui_btn(B_PLAY, 1); else if (k == 1) ui_turn(K_SELECT, 1); else tap(W[1]); OK(!S.bot && !syn_talking() && (k || S.on)); }   /* he is never in the way */
       eng_boot(44100, 7); ui_boot(); s0 = S;
