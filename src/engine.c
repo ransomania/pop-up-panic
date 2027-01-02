@@ -67,7 +67,7 @@ void eng_boot(float rate, uint32_t seed)
     S = (state_t){.bpm = 124, .pushy = 6, .limit = 9, .silly = 5}; S.open[0] = 0; S.open[1] = 3; S.open[2] = 8; S.nopen = 3;
     pos = 0; left_ = 0;
 }
-void eng_play(int on) { S.on = on != 0; pos = 0; left_ = 0; S.started = 0; S.step = 0; S.phase = PH_PLAY; S.danger = 0; S.egg = 0; S.cold = 0; }
+void eng_play(int on) { S.on = on != 0; pos = 0; left_ = 0; S.started = 0; S.step = 0; S.phase = PH_PLAY; S.danger = 0; S.egg = 0; S.cold = 0; syn_hush(); }
 void eng_start(void) { eng_play(1); S.phase = PH_BOOT; S.wait = 3; S.boot = 0; S.cold = 1; }
 void eng_crash(void) { if (S.phase != PH_PLAY || S.editing) return; if (!S.on) { S.on = 1; left_ = 0; } crash_(); pos = 1; S.started = 1; left_ += 15.f / (float)S.bpm * SRe; }
 
@@ -86,7 +86,7 @@ int eng_unlock(int key)
     if (key != S.want[S.got] && key == S.want[0]) { S.got = 1; syn_chime(UP[0]); }   /* starting again from the first is right, not wrong */
     else if (key != S.want[S.got]) { S.got = 0; S.wrong++; syn_blip(70, 0.35f, 0.25f); syn_blip(74, 0.35f, 0.25f); }
     else { syn_chime(UP[S.got]); S.got++; }
-    if (S.got < 4) { if (S.wrong >= TRIES) { S.phase = PH_DEAD; S.boot = 0; pos = 0; } return S.got != 0; }
+    if (S.got < 4) { if (S.wrong >= TRIES) { S.phase = PH_DEAD; S.boot = 0; S.wait = 3; pos = 0; } return S.got != 0; }
     S.phase = PH_BOOT; S.wait = 3; S.boot = 0; pos = 0;         /* two bars of starting up, then there is the cake */
     return 2;
 }
@@ -101,6 +101,10 @@ static void bar(void)                                           /* at each bar's
 static void tick(void)
 {
     int step = pos, k; float wild; pos = (uint8_t)((pos + 1) & 15);
+    if (S.phase == PH_DEAD && (S.wait > 0 || syn_talking())) {  /* the boom fades for two beats, the voice reads the message, and then the alarm */
+        if ((step & 3) == 0 && S.wait > 0 && --S.wait == 0) syn_read();
+        return;
+    }
     if (S.phase == PH_DEAD) { if ((step & 3) == 0 && S.boot < 10 && !S.egg) { if (S.boot != 8) syn_alarm(S.boot < 8 ? S.boot : 8); S.boot++; } return; }   /* (a beat's rest before the cat) */
     if (S.phase != PH_PLAY) {
         if (S.phase == PH_CRASH) { if ((step & 3) == 0) { syn_blip(110, 0.04f, 0.05f); S.boot++; } return; }   /* locked until the four keys are pressed, or PLAY stops it */
@@ -130,7 +134,7 @@ static void tick(void)
     if (S.danger == 1 && step >= 8) syn_blip(300.f + (float)step * 60.f, 0.06f, 0.12f);
 }
 static float egg_;                                              /* parts of a ms */
-void eng_egg(void) { if (S.phase == PH_DEAD && !S.egg) { S.egg = 1; S.boot = 10; egg_ = 0; } }
+void eng_egg(void) { if (S.phase == PH_DEAD && !S.egg) { S.egg = 1; S.boot = 10; S.wait = 0; syn_hush(); egg_ = 0; } }
 static void egg_run(uint32_t n)                                 /* its sounds, by the clock its picture uses */
 {
     uint32_t was = S.egg, now, i;

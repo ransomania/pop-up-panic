@@ -186,3 +186,9 @@
 #undef THINFONT
 #undef THINS
 #undef thin_
+#undef syn_read
+#undef syn_talking
+#undef syn_hush
+#undef READ
+#undef end_
+#undef NREAD
