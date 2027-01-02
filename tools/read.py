@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-only
 """src/read.h: a computer voice, our own and in nobody's likeness, reads the last screen's message.
   pip install espeakng-loader numpy scipy && python3 tools/read.py      (only when the voice changes: read.h is kept in the repository.
-  The speech program never says it quite the same way twice)"""
+  The speech program never says it quite the same way twice. Under 55000 bytes, or the FM-1 has no room for it)"""
 import ctypes as C, espeakng_loader as e, numpy as np
 from pathlib import Path
 from scipy.signal import resample_poly
@@ -16,7 +16,7 @@ def say(t):
     got.clear(); b = t.encode(); L.espeak_Synth(b, len(b) + 1, 0, 1, 0, 1, None, None); L.espeak_Synchronize(); x = np.concatenate(got) / 32768
     i = np.where(abs(x) > .01)[0]; x = x[max(0, i[0] - 100):i[-1] + 400]
     w = np.convolve(abs(x), np.ones(2000) / 2000, "same"); x = x / (w + .35 * w.max()); return x / abs(x).max()      # every word about as loud
-y = np.concatenate([say("Your P C has been destroyed."), np.zeros(int(.35 * SR)), say("Turn the F M one, off, and on."), np.zeros(200)])
+y = np.concatenate([say("Your P C has been destroyed."), np.zeros(int(.19 * SR)), say("Turn the F M one, off, and on."), np.zeros(200)])
 q = np.round(np.clip(resample_poly(y, 11025, SR), -1, 1) * 127).astype(int)
 Path(__file__).resolve().parent.parent.joinpath("src/read.h").write_text(f"""/* SPDX-License-Identifier: GPL-3.0-only
  * Made by tools/read.py: a computer voice (eSpeak NG) reads the last screen's message. 11025 a second, one byte each. */
