@@ -6,10 +6,18 @@ enum { SINE, TRI, SQUARE, SAW, NOISE };
 enum { NOFILT, LOW, BAND, HIGH };
 typedef struct { float ph, f, df, a, da, up, dup, vol, k, lo, bp; int32_t wait, left; uint8_t type, filt, live; } voice_t;
 static voice_t V[NV];
-#include "nope.h"
-#include "read.h"
-static signed char sample_[NNOPE + 1 + NREAD + 1] POP_POOL;               /* (the sound reads it from here, never from the flash) */
-static float said_; static uint8_t saying_; static int end_;     /* one thing at a time, up to end_ */
+#include "voices.h"
+static unsigned char pack_[NVOICES] POP_POOL; static short vsteps_[89] POP_POOL;      /* (the sound reads them from here, never from the flash) */
+static int at_, end_, pre_, vk_, cur_; static float said_; static uint8_t saying_;    /* one thing said at a time: half-bytes at_ to end_ */
+static POP_HOT int unpack_(void)                                /* the next sample, -32768 to 32767 */
+{
+    const int c = pack_[at_ >> 1] >> ((at_ & 1) * 4) & 15, s = vsteps_[vk_]; int g = s >> 3;
+    at_++; if (c & 4) g += s; if (c & 2) g += s >> 1; if (c & 1) g += s >> 2;
+    pre_ += c & 8 ? -g : g; pre_ = pre_ > 32767 ? 32767 : pre_ < -32768 ? -32768 : pre_;
+    vk_ += (c & 7) < 4 ? -1 : ((c & 7) - 3) * 2; vk_ = vk_ < 0 ? 0 : vk_ > 88 ? 88 : vk_;
+    return pre_;
+}
+static void talk(int at, int end) { at_ = at; end_ = end; pre_ = vk_ = cur_ = 0; said_ = 0; saying_ = 1; }
 static float SR = 44100.f, env_, dc_, dcx_;
 static uint32_t nz = 0x9E3779B9u;
 static struct { float len, vol, bend; } mod;
@@ -35,7 +43,7 @@ static inline __attribute__((always_inline)) float sin_(float p)   /* p in turns
 }
 static inline __attribute__((always_inline)) float hiss_(void) { nz ^= nz << 13; nz ^= nz >> 17; nz ^= nz << 5; return (float)(int32_t)nz * (1.f / 2147483648.f); }
 
-void syn_boot(float rate) { int i; SR = rate; for (i = 0; i < NV; i++) V[i].live = 0; for (i = 0; i < NNOPE; i++) sample_[i] = NOPE[i]; sample_[NNOPE] = 0; for (i = 0; i < NREAD; i++) sample_[NNOPE + 1 + i] = READ[i]; sample_[NNOPE + 1 + NREAD] = 0; saying_ = 0; env_ = dc_ = dcx_ = 0; mod.len = mod.vol = mod.bend = 1.f; }
+void syn_boot(float rate) { int i; SR = rate; for (i = 0; i < NV; i++) V[i].live = 0; for (i = 0; i < NVOICES; i++) pack_[i] = VOICES[i]; for (i = 0; i < 89; i++) vsteps_[i] = VSTEPS[i]; saying_ = 0; env_ = dc_ = dcx_ = 0; mod.len = mod.vol = mod.bend = 1.f; }
 
 static voice_t *take(void)                                      /* a free one, else the quietest */
 {
@@ -98,10 +106,11 @@ void syn_buzz(void)                                             /* wrong! a quiz
 {
     int i; for (i = 0; i < 3; i++) { const float t = 0.11f * (float)i; tone(t, 98, 0.24f, SAW, 0.42f, 0, LOW, 1500); tone(t, 104.5f, 0.24f, SQUARE, 0.26f, 0, LOW, 1100); }
 }
-void syn_read(void) { said_ = (float)(NNOPE + 1); end_ = NNOPE + 1 + NREAD; saying_ = 1; }   /* the last screen's message, read out */
+void syn_hi(void) { talk(HI_AT, HI_END); }                      /* FM-Bot */
+void syn_read(void) { talk(READ_AT, READ_END); }   /* the last screen's message, read out */
 int syn_talking(void) { return saying_; }
 void syn_hush(void) { saying_ = 0; }
-void syn_nope(void) { said_ = 0; end_ = NNOPE; saying_ = 1; }                 /* "nope!", said out loud; again from the start if it is already saying it */
+void syn_nope(void) { talk(NOPE_AT, NOPE_END); }                 /* "nope!", said out loud; again from the start if it is already saying it */
 void syn_chime(float hz) { tone(0, hz, 0.9f, TRI, 0.4f, 0, 0, 0); tone(0, hz * 2, 0.6f, SINE, 0.18f, 0, 0, 0); tone(0, hz / 2, 0.7f, TRI, 0.16f, 0, 0, 0); }
 
 void syn_alarm(int n)                                           /* soft, and it ends: silly, not frightening */
@@ -151,9 +160,8 @@ POP_HOT void syn_run(float *out, uint32_t n)
         }
     }
     for (i = 0; i < n && saying_; i++) {                        /* the voice */
-        const int at = (int)said_; const float f = said_ - (float)at;
-        out[i] += ((float)sample_[at] * (1.f - f) + (float)sample_[at + 1] * f) * (0.6f / 127.f);
-        said_ += 11025.f / SR; if (said_ >= (float)end_) saying_ = 0;
+        out[i] += ((float)cur_ * (1.f - said_) + (float)pre_ * said_) * (0.6f / 25400.f);
+        said_ += 11025.f / SR; while (said_ >= 1.f && saying_) { said_ -= 1.f; cur_ = pre_; if (at_ < end_) unpack_(); else saying_ = 0; }
     }
     for (i = 0; i < n; i++) {                                   /* never louder than it should be, however many are open */
         float x = out[i] * 0.9f, a, g;
