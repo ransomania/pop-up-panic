@@ -176,9 +176,9 @@ static void egg(void)                                           /* twenty cakes,
     int i, j;
     rect(0, 0, SCR, SCR, 0); rect(0, 102, SCR, 2, VOLC2);
     for (j = 0; j < (fat ? 6 : 10); j++) for (i = 0; i < 14; i++) if (CATS[j] >> i & 1) rect(x + i * 3, y + j * 3, 3, 3, WHITE);
-    if (fat) for (j = 0; j < 14; j++) {                         /* Mittens is rather round now, and the same on both sides (he sits on his tail) */
-        static const uint8_t IN[14] = {5, 3, 2, 1, 1, 0, 0, 0, 0, 0, 1, 1, 2, 4};
-        const int half = 14 + fat - IN[j]; rect(x + 24 - half, y + 16 + j, 2 * half, 1, WHITE);
+    if (fat) for (j = 0; j < 4; j++) {                          /* Mittens is rather round now: in the same big squares as his head, and the same on both sides (he sits on his tail) */
+        static const uint8_t HALF[4] = {5, 7, 7, 6};
+        const int half = 3 * (HALF[j] - (fat < 6)); rect(x + 24 - half, y + 18 + 3 * j, 2 * half, 3, WHITE);
     }
     rect(x + 14, y + 8, 20, 11, WHITE);                         /* a face of its own */
     if (happy) for (i = 0; i < 2; i++) { const int e = x + 15 + i * 13; rect(e, y + 11, 1, 2, NAVY); rect(e + 1, y + 10, 1, 2, NAVY); rect(e + 2, y + 9, 1, 2, NAVY); rect(e + 3, y + 10, 1, 2, NAVY); rect(e + 4, y + 11, 1, 2, NAVY); }
