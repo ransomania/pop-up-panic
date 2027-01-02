@@ -67,7 +67,7 @@ void eng_boot(float rate, uint32_t seed)
     S = (state_t){.bpm = 124, .pushy = 6, .limit = 9, .silly = 5}; S.open[0] = 0; S.open[1] = 3; S.open[2] = 8; S.nopen = 3;
     pos = 0; left_ = 0;
 }
-void eng_play(int on) { S.on = on != 0; pos = 0; left_ = 0; S.started = 0; S.step = 0; S.phase = PH_PLAY; S.danger = 0; S.egg = 0; S.cold = 0; syn_hush(); }
+void eng_play(int on) { S.on = on != 0; pos = 0; left_ = 0; S.started = 0; S.step = 0; S.phase = PH_PLAY; S.danger = 0; S.egg = 0; S.cold = 0; S.bot = 0; syn_hush(); }
 void eng_start(void) { eng_play(1); S.phase = PH_BOOT; S.wait = 3; S.boot = 0; S.cold = 1; }
 void eng_crash(void) { if (S.phase != PH_PLAY || S.editing) return; if (!S.on) { S.on = 1; left_ = 0; } crash_(); pos = 1; S.started = 1; left_ += 15.f / (float)S.bpm * SRe; }
 
@@ -109,7 +109,7 @@ static void tick(void)
     if (S.phase != PH_PLAY) {
         if (S.phase == PH_CRASH) { if ((step & 3) == 0) { syn_blip(110, 0.04f, 0.05f); S.boot++; } return; }   /* locked until the four keys are pressed, or PLAY stops it */
         if (step == 0) S.wait--;
-        if (S.wait <= 0 && S.cold) { eng_play(0); return; }
+        if (S.wait <= 0 && S.cold) { eng_play(0); S.bot = 1; return; }
         if (S.wait <= 0) { S.phase = PH_PLAY; S.nopen = 1; S.open[0] = 0; S.started = 0; S.fresh = 2; }
         else if (S.cold) {                                      /* one, two, and the big one */
             if (S.boot == HELLO1) syn_chime(392.f); else if (S.boot == HELLO2) syn_chime(523.25f);
@@ -148,6 +148,11 @@ void eng_run(float *l, float *r, uint32_t n)
 {
     uint32_t at = 0, i;
     if (S.egg) egg_run(n);
+    if (S.bot) {                                                /* up he comes, says it, and goes */
+        const uint32_t was = S.bot, now = was + (n * 1000u + (uint32_t)SRe / 2u) / (uint32_t)SRe;
+        if (was < 600 && now >= 600) syn_hi();
+        S.bot = now >= BOT_MS ? 0 : (uint16_t)now;
+    }
     while (at < n) {
         uint32_t m = n - at;
         if (S.on) { while (left_ < 1.f) { tick(); left_ += 15.f / (float)S.bpm * SRe; } if ((float)m > left_) m = (uint32_t)left_; left_ -= (float)m; }

@@ -36,6 +36,8 @@ typedef struct {
 #define HELLO2 9u
 #define HELLO3 15u
     uint8_t cold;                                               /* starting up because it was switched on, not after a crash */
+#define BOT_MS 4200u
+    uint16_t bot;                                               /* Fm-2 says hello: his clock in ms, 0 when he isn't there */
     uint16_t egg;                                               /* a secret: its clock in ms, 0 when it isn't there */
     uint8_t wrong;                                              /* wrong keys in this crash */
     uint8_t fresh;                                              /* a pop-up opened by itself: the screen says POP! */
@@ -71,6 +73,7 @@ void syn_alarm(int n);                                          /* the message's
 void syn_egg(int what);                                         /* 0 to 19 a cake lands, 20 the gulp, 21 a very happy cat */
 void syn_nope(void);
 void syn_read(void);
+void syn_hi(void);
 int syn_talking(void);
 void syn_hush(void);
 void syn_buzz(void);

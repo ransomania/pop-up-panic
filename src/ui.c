@@ -114,6 +114,24 @@ static void desk(void)
     } else if ((int32_t)(say_ms - now_) > 0) foot(say, NAVY, YELLOW);
     else foot(!S.on ? "PRESS PLAY" : S.nopen ? "" : "SO QUIET...", NAVY, YELLOW);
 }
+static void bot(void)                                           /* Fm-2: knobs for ears, keys for teeth, a mouth that moves when he talks */
+{
+    const int t = S.bot, y = t < 400 ? 110 - t / 8 : t > (int)BOT_MS - 400 ? 60 + (t - (int)BOT_MS + 400) / 8 : 60, talk = syn_talking(), wave = t / 200 & 1, blink = t % 1500 > 1380; int i;
+    rect(91, y - 7, 2, 7, NAVY); rect(89, y - 10, 6, 5, talk && t / 120 & 1 ? YELLOW : LAVA);                   /* the lamp on top */
+    rect(73, y + 6, 6, 10, NAVY); rect(74, y + 7, 4, 8, YELLOW); rect(105, y + 6, 6, 10, NAVY); rect(106, y + 7, 4, 8, YELLOW);
+    rect(77, y, 30, 24, NAVY); rect(78, y + 1, 28, 22, GRID); rect(80, y + 3, 24, 18, BLUE);                    /* his face is a screen */
+    for (i = 0; i < 2; i++) { const int x = 84 + i * 11; if (blink) rect(x, y + 8, 5, 1, WHITE); else { rect(x, y + 5, 5, 6, WHITE); rect(x + 2, y + 7, 2, 3, NAVY); } }
+    if (talk) for (i = 0; i < 8; i++) { const int h = 1 + (t / 60 * 7 + i * 5) % 6; rect(84 + i * 2, y + 16 - h / 2, 1, h, YELLOW); }
+    else { rect(86, y + 14, 2, 2, WHITE); rect(88, y + 16, 8, 2, WHITE); rect(96, y + 14, 2, 2, WHITE); }
+    rect(88, y + 24, 8, 3, NAVY); rect(79, y + 27, 26, 30, NAVY); rect(80, y + 28, 24, 30, SMOKE);              /* and his tummy a little keyboard */
+    for (i = 0; i < 5; i++) rect(82 + i * 4, y + 32, 3, 9, WHITE); for (i = 0; i < 4; i++) if (i != 2) rect(84 + i * 4, y + 32, 3, 5, NAVY);
+    rect(70, y + 29, 9, 4, NAVY); rect(68, y + 29, 4, 14, NAVY); rect(67, y + 42, 6, 5, YELLOW);
+    rect(105, y + 29, 7, 4, NAVY); rect(110 + wave * 2, y + 17, 4, 15, NAVY); rect(109 + wave * 4, y + 12, 6, 6, YELLOW);      /* he waves */
+    if (t > 500 && t < (int)BOT_MS - 400) {
+        rect(3, 61, 60, 37, NAVY); rect(4, 62, 58, 35, WHITE); rect(62, 72, 4, 6, NAVY); rect(61, 73, 4, 4, WHITE); rect(66, 74, 2, 2, NAVY);
+        thin_(66 - thin_(0, -40, "Hi I'm", NAVY) / 2, 63, "Hi I'm", NAVY); thin_(66 - thin_(0, -40, "Fm-2.", NAVY) / 2, 79, "Fm-2.", NAVY);
+    }
+}
 static uint32_t nope_ms;
 static void blue(void)                                          /* the crash: a key code, and the four keys that undo it */
 {
@@ -154,11 +172,14 @@ static void boot(void)                                          /* starting up: 
 static void egg(void)                                           /* twenty cakes, one cat, one mouthful */
 {
     const int t = S.egg, open = t < 2700 ? 0 : t < 3000 ? (t - 2700) / 20 : t < 3700 ? 15 : 0, full = t >= 3700, happy = t >= 4700;
-    const int x = full ? 34 : 6, fat = !full ? 0 : t < 4300 ? 4 + (t / 100 & 1) * 2 : 6, hop = happy && t < 7200 && (t / 250 & 1) ? 4 : 0, y = 72 - hop;
+    const int x = full ? 34 : 6, fat = full, hop = happy && t < 7200 && (t / 250 & 1) ? 4 : 0, y = 72 - hop;
     int i, j;
     rect(0, 0, SCR, SCR, 0); rect(0, 102, SCR, 2, VOLC2);
-    for (j = 0; j < 10; j++) for (i = 0; i < 14; i++) if (CATS[j] >> i & 1) rect(x + i * 3, y + j * 3, 3, 3, WHITE);
-    if (fat) { rect(x + 12 - fat, y + 17, 24 + 2 * fat, 13 + hop / 4, WHITE); rect(x + 12 - fat - 2, y + 20, 28 + 2 * fat, 8, WHITE); }   /* rather round now */
+    for (j = 0; j < (fat ? 6 : 10); j++) for (i = 0; i < 14; i++) if (CATS[j] >> i & 1) rect(x + i * 3, y + j * 3, 3, 3, WHITE);
+    if (fat) for (j = 0; j < 4; j++) {                          /* Mittens is rather round now: in the same big squares as his head, and the same on both sides (he sits on his tail) */
+        static const uint8_t HALF[4] = {5, 6, 6, 5};
+        const int half = 3 * HALF[j]; rect(x + 24 - half, y + 18 + 3 * j, 2 * half, 3, WHITE);
+    }
     rect(x + 14, y + 8, 20, 11, WHITE);                         /* a face of its own */
     if (happy) for (i = 0; i < 2; i++) { const int e = x + 15 + i * 13; rect(e, y + 11, 1, 2, NAVY); rect(e + 1, y + 10, 1, 2, NAVY); rect(e + 2, y + 9, 1, 2, NAVY); rect(e + 3, y + 10, 1, 2, NAVY); rect(e + 4, y + 11, 1, 2, NAVY); }
     else { rect(x + 15, y + 9, 3, 3, NAVY); rect(x + 30, y + 9, 3, 3, NAVY); }
@@ -234,7 +255,8 @@ void ui_draw(uint32_t ms)
     int i; now_ = ms;
     if (S.fresh) { tell(S.fresh == 2 ? "ALL BETTER! CAKE!" : "POP!", ""); S.fresh = 0; }
     if (S.phase != PH_DEAD || S.egg) dead_ms = ms;
-    if (asking) ask(); else if (S.editing) edit_(); else if (S.phase == PH_CRASH) blue(); else if (S.phase == PH_BOOT) { if (S.cold) hello(); else boot(); } else if (S.egg) egg(); else if (S.phase == PH_DEAD) dead(); else desk();
+    if (asking) ask(); else if (S.editing) edit_(); else if (S.phase == PH_CRASH) blue(); else if (S.phase == PH_BOOT) { if (S.cold) hello(); else boot(); } else if (S.egg) egg(); else if (S.phase == PH_DEAD) dead();
+    else if (S.bot) { desk(); bot(); } else desk();
     for (i = 0; i < 27; i++) led_key[i] = 0; for (i = 0; i < B_COUNT; i++) led_btn[i] = 0;
     if (S.phase == PH_PLAY) {
         for (i = 0; i < 16; i++) led_key[WHITEK[i]] = S.editing ? (S.on && S.step == i ? (P[S.edit].p[i] < NNOTE ? 1 : 2) : P[S.edit].p[i] < NNOTE ? 2 : 0) : eng_is_open(i) ? (S.on && P[i].p[S.step] < NNOTE ? 1 : 2) : 0;
@@ -266,10 +288,12 @@ static void pick(int i) { S.edit = (uint8_t)i; at = 0; place = 0; last_edit = -1
 void ui_loaded(void) { eng_words(); nundo = 0; last_edit = -1; tell("LOADED", ""); }
 void ui_boot(void) { page = at = note = line = place = held = touched = asking = ui_save = 0; perf = 1; nundo = 0; last_edit = -1; say[0] = 0; say_ms = 0; }
 
+static void bye(void) { S.bot = 0; syn_hush(); }                /* Fm-2 is never in the way */
 void ui_key(int k, int down)
 {
     int i, w = -1, b = -1;
     if (S.cold) { if (down) eng_play(0); return; }
+    if (S.bot && down) bye();
     if (asking) { if (down) { asking = 0; tell("NOT SAVED", ""); } return; }
     for (i = 0; i < 16; i++) if (WHITEK[i] == k) w = i;
     for (i = 0; i < 11; i++) if (BLACKK[i] == k) b = i;
@@ -295,6 +319,7 @@ void ui_btn(int b, int down)
     static const uint8_t THREE[3] = {B_FX, B_HOME, B_GLO};
     pop_t *p; int i, n;
     if (S.cold) { if (down) eng_play(0); return; }              /* (and that is all this press does) */
+    if (S.bot && down) bye();
     if (S.phase == PH_DEAD && !asking) {                        /* no way out but the switch: off and on, as it says */
         if (down && b == THREE[held_]) { if (++held_ == 3) { held_ = 0; eng_egg(); return; } } else held_ = down && b == THREE[0];
         if (down && !S.egg) syn_buzz();
@@ -331,6 +356,7 @@ void ui_turn(int role, int n)
     pop_t *p; int i;
     if (S.phase == PH_DEAD && ui_mouse && role == K_PRESETS && n) { eng_egg(); return; }
     if (S.phase != PH_PLAY) return;
+    if (S.bot) bye();
     if (role == K_SELECT) { pick((S.edit + n % 16 + 32) & 15); if (!S.editing) tell("EDIT: ", P[S.edit].w[0]); return; }
     if (!S.editing) {
         if (role == K_1) { S.pushy = (uint8_t)clamp(S.pushy + n, 0, 10); if (S.pushy) tell_n("PUSHY ", S.pushy); else tell("POLITE", ""); }

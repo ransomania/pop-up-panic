@@ -162,8 +162,6 @@
 #define eng_words pop_eng_words
 #define syn_nope pop_syn_nope
 #define nope_ms pop_nope_ms
-#define NOPE pop_NOPE
-#define sample_ pop_sample_
 #define said_ pop_said_
 #define saying_ pop_saying_
 #define syn_buzz pop_syn_buzz
@@ -176,5 +174,17 @@
 #define syn_read pop_syn_read
 #define syn_talking pop_syn_talking
 #define syn_hush pop_syn_hush
-#define READ pop_READ
 #define end_ pop_end_
+#define syn_hi pop_syn_hi
+#define pack_ pop_pack_
+#define vsteps_ pop_vsteps_
+#define at_ pop_at_
+#define pre_ pop_pre_
+#define vk_ pop_vk_
+#define cur_ pop_cur_
+#define unpack_ pop_unpack_
+#define talk pop_talk
+#define VOICES pop_VOICES
+#define VSTEPS pop_VSTEPS
+#define bot pop_bot
+#define bye pop_bye
