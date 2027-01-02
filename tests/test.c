@@ -48,7 +48,8 @@ int main(void)
     /* ten wrong keys, and right ones are free, then the message until PLAY or the power */
     eng_boot(44100, 7); ui_boot(); ui_btn(B_REC, 1); for (int i = 0; i < 3; i++) tap(W[S.want[i]]); OK(S.got == 3 && !S.wrong); for (int i = 0; i < 9; i++) { tap(W[S.want[0]]); tap(W[S.want[3]]); } OK(S.phase == PH_CRASH && S.wrong == 9); shot("left");
     ui_draw(ms); uint32_t d0 = ms;
-    tap(W[S.want[1]]); OK(S.phase == PH_DEAD); run(20); peak = 0; run(300); OK(peak > 0.15f && peak < 0.6f); run(86 * 4); peak = 0; run(86 * 60); OK(peak < 0.001f); OK(S.phase == PH_DEAD); tap(3);   /* an alarm, not loud, and then quiet */ ui_turn(K_1, 1); { static const int T[6] = {600, 1400, 1700, 2900, 4200, 5500}; uint32_t m0 = d0 + 7000 * ((ms - d0) / 7000 + 1); for (int i = 0; i < 6; i++) { char f[8] = "dead0"; f[4] += i; ms = m0 + T[i]; shot(f); } } OK(S.phase == PH_DEAD);
+    tap(W[S.want[1]]); OK(S.phase == PH_DEAD); { int i = 0; while (!syn_talking() && i++ < 400) run(1); OK(i > 40 && i < 200); peak = 0; while (syn_talking() && i++ < 900) run(1); OK(i > 400 && i < 700 && !S.boot && peak > 0.3f && peak < 0.9f && !ui_quiet()); }   /* the message is read out */
+    run(20); peak = 0; run(300); OK(peak > 0.1f && peak < 0.6f); run(86 * 4); peak = 0; run(86 * 60); OK(peak < 0.001f); OK(S.phase == PH_DEAD); tap(3);   /* an alarm, not loud, and then quiet */ ui_turn(K_1, 1); { static const int T[6] = {600, 1400, 1700, 2900, 4200, 5500}; uint32_t m0 = d0 + 7000 * ((ms - d0) / 7000 + 1); for (int i = 0; i < 6; i++) { char f[8] = "dead0"; f[4] += i; ms = m0 + T[i]; shot(f); } } OK(S.phase == PH_DEAD);
     ui_btn(B_PLAY, 1); OK(S.phase == PH_DEAD); eng_play(0); OK(S.phase == PH_PLAY && !S.on); eng_crash(); OK(S.wrong == 0);
     for (int i = 0; i < 9; i++) tap(W[S.want[1]]);
     for (int i = 0; i < 4; i++) tap(W[S.want[i]]);
@@ -62,6 +63,8 @@ int main(void)
       OK(S.phase == PH_PLAY && !S.on && !S.cold && S.nopen == s0.nopen && !memcmp(S.open, s0.open, sizeof S.open)); run(300); peak = 0; run(200); OK(peak < 0.001f);
       for (int b = 0; b < B_COUNT; b++) { eng_start(); ui_turn(K_1, 1); OK(S.cold); ui_btn(b, 1); ui_btn(b, 0); OK(!S.cold && S.phase == PH_PLAY && !S.on && !S.editing && !ui_save && S.nopen == s0.nopen); }
       eng_start(); tap(W[1]); OK(!S.cold && S.nopen == s0.nopen); eng_start(); while (S.phase == PH_BOOT) run(1); ui_btn(B_PLAY, 1); OK(S.on && S.phase == PH_PLAY); eng_boot(44100, 7); ui_boot(); }
+    /* the countdown: four bars, then the crash */
+    eng_boot(44100, 7); ui_boot(); eng_play(1); S.pushy = 0; for (int i = 0; i < 12; i++) eng_set(i, 1); S.limit = 10; { int was = 9, seen = 0; for (int i = 0; i < 86 * 12 && S.phase == PH_PLAY; i++) { run(1); if (S.danger != was && S.danger) { OK(was == 9 || was == 0 || S.danger == was - 1); was = S.danger; seen++; } if (S.step == 13 && S.danger) { char f[8] = "count0"; f[5] += S.danger; shot(f); } } OK(seen == 4 && S.phase == PH_CRASH); } eng_play(0); eng_boot(44100, 7); ui_boot();
     /* three buttons held in their order, and only so */
     { static const int B[6][3] = {{B_HOME, B_FX, B_GLO}, {B_FX, B_GLO, B_HOME}, {B_GLO, B_HOME, B_FX}, {B_FX, B_HOME, B_SEQ}, {B_FX, B_FX, B_GLO}, {B_HOME, B_GLO, B_FX}};
       eng_crash(); while (S.phase == PH_CRASH) tap(W[S.want[3]]);

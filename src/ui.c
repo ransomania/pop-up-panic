@@ -46,6 +46,11 @@ static void big_(int x, int y, const char *s, int c)            /* round x, in d
     const char *p; int w = 0; for (p = s; *p; p++) w += BIGFONT[big(*p)].w;
     for (x = 2 * x - w / 2; *s; s++) { dots(x, 2 * y, BIGFONT[big(*s)].r, BIGROWS, c); x += BIGFONT[big(*s)].w; }
 }
+static int thin_(int x, int y, const char *s, int c)            /* big and not bold, from x, in pixels: where it ends */
+{
+    for (; *s; s++) { int i = 0; while (THINS[i] && THINS[i] != *s) i++; dots(x, 2 * y, THINFONT[i].r, BIGROWS, c); x += THINFONT[i].w; }
+    return x;
+}
 static void text(int x, int y, const char *s, int c) { type(2 * x, 2 * y, s, c); }
 static void mid(int x, int y, const char *s, int c) { type(2 * x - wide(s) / 2, 2 * y, s, c); }
 static void right(int x, int y, const char *s, int c) { type(2 * x - wide(s), 2 * y, s, c); }
@@ -100,15 +105,20 @@ static void desk(void)
     text(2, 2, S.danger ? "OH NO" : S.nopen * 5 > S.limit * 3 ? "UH-OH" : S.nopen ? "FINE" : "EMPTY", WHITE);
     for (i = 0; i < S.nopen; i++) window(S.open[i]);
     if (S.danger) for (i = 0; i < (5 - S.danger) * 3; i++) { int x = (i * 33 + 10) % 116, y = 14 + (i * 20 + S.step * 5) % 90; rect(x, y, 4, 4, YELLOW); rect(x + 1, y + 1, 2, 2, LAVA); }
-    if ((int32_t)(say_ms - now_) > 0) foot(say, S.danger ? FOOTRED : NAVY, YELLOW);
-    else if (S.danger) { b[0] = 0; cat(b, "CRASH IN "); num(b, S.danger); cat(b, S.danger == 1 ? " BAR" : " BARS"); foot(b, FOOTRED, WHITE); }
+    if (S.danger) {                                             /* 4...3...2...1... and then PANIC!: a number a bar, a dot a beat */
+        static const char COUNT[] = "4...3...2...1..."; int x, n = (5 - S.danger) * 4;
+        for (i = 0; i < n; i++) b[i] = COUNT[i];
+        b[n] = 0; x = 120 - thin_(0, -40, b, WHITE) / 2; b[n - 3 + (S.step >> 2)] = 0;   /* in the middle: room for this number's dots */
+        rect(0, 100, SCR, 20, FOOTRED); thin_(x, 102, b, WHITE);
+        if ((int32_t)(say_ms - now_) > 0) { rect(0, 90, SCR, 10, FOOTRED); mid(60, 91, say, YELLOW); }
+    } else if ((int32_t)(say_ms - now_) > 0) foot(say, NAVY, YELLOW);
     else foot(!S.on ? "PRESS PLAY" : S.nopen ? "" : "SO QUIET...", NAVY, YELLOW);
 }
 static uint32_t nope_ms;
 static void blue(void)                                          /* the crash: a key code, and the four keys that undo it */
 {
     char b[24] = ""; int i;
-    rect(0, 0, SCR, SCR, BLUE); rect(6, 3, 108, 18, WHITE); big_(60, 4, "PANIC!", BLUE);
+    rect(0, 0, SCR, SCR, BLUE); rect(6, 3, 108, 18, WHITE); thin_(120 - thin_(0, -40, "PANIC!", BLUE) / 2, 4, "PANIC!", BLUE);
     num(b, S.nopen); cat(b, S.nopen == 1 ? " POP-UP LOCKED" : " POP-UPS LOCKED"); text(3, 26, b, WHITE); text(3, 35, "YOUR COMPUTER!", WHITE);
     text(3, 47, "YOUR KEY CODE:", WHITE); text(3, 57, CODE[S.code % NCODE][0], YELLOW); text(3, 66, CODE[S.code % NCODE][1], YELLOW);
     text(3, 78, "TO UNLOCK, PRESS", WHITE);
