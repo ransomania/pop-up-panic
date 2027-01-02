@@ -171,3 +171,5 @@
 #define eng_start pop_eng_start
 #define hello pop_hello
 #define sheet pop_sheet
+#define THINFONT pop_THINFONT
+#define thin_ pop_thin_

@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-only
-"""src/font.h from Liberation Serif Bold (SIL OFL 1.1), which has the widths and the shapes of Times New Roman.
+"""src/font.h from Liberation Serif Bold (SIL OFL 1.1), which has the widths and the shapes of Times New Roman (and a few big letters from the regular one).
   python3 tools/font.py [LiberationSerif-Bold.ttf]      (only when the letters change: font.h is kept in the repository)"""
 import sys
 from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont
 TTF = sys.argv[1] if len(sys.argv) > 1 else "/usr/share/fonts/truetype/liberation/LiberationSerif-Bold.ttf"
 CHARS, MORE, BIG = " ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!?.,'-+%&:", "{}^hybvrxf", "PANIC!0123456789OU-"
+THIN = "1234.PANIC!"                                            # the countdown and what it ends in, not bold
 NOTICE = ["Your PC has been", "destroyed.", "Turn the FM-1", "off and on."]   # the message, in Carlito: the shapes of Calibri
 CAL = "".join(sorted(set("".join(NOTICE))))
 def glyphs(chars, size, up, rows, ttf=TTF):
@@ -25,9 +26,10 @@ Path(__file__).resolve().parent.parent.joinpath("src/font.h").write_text(f"""/* 
 #define CHARS "{q(CHARS)}"
 #define MORE "{q(MORE)}"                                       /* after those: only for the key codes, not for naming */
 #define BIGS "{q(BIG)}"
+#define THINS "{q(THIN)}"                                            /* these from Liberation Serif, the same but not bold */
 #define CALS "{q(CAL)}"                                         /* these from Carlito, (c) 2010-2013 tyPoland Lukasz Dziedzic, SIL OFL 1.1 */
 static const char *const NOTICE[{len(NOTICE)}] = {{{", ".join(f'"{q(l)}"' for l in NOTICE)}}};
 #define ROWS 17
 #define CALROWS 34
 #define BIGROWS 30
-""" + table("FONT", 17, glyphs(CHARS + MORE, 16, 13, 17)) + table("BIGFONT", 30, glyphs(BIG, 34, 26, 30)) + table("CALFONT", 34, glyphs(CAL, 31, 25, 34, "/usr/share/fonts/truetype/crosextra/Carlito-Regular.ttf")))
+""" + table("FONT", 17, glyphs(CHARS + MORE, 16, 13, 17)) + table("BIGFONT", 30, glyphs(BIG, 34, 26, 30)) + table("THINFONT", 30, glyphs(THIN, 34, 26, 30, TTF.replace("-Bold", "-Regular"))) + table("CALFONT", 34, glyphs(CAL, 31, 25, 34, "/usr/share/fonts/truetype/crosextra/Carlito-Regular.ttf")))

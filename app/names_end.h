@@ -183,3 +183,6 @@
 #undef HELLO3
 #undef hello
 #undef sheet
+#undef THINFONT
+#undef THINS
+#undef thin_

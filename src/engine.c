@@ -121,7 +121,10 @@ static void tick(void)
     }
     if (step == 0 && S.started) { bar(); if (S.phase != PH_PLAY) return; }
     S.started = 1; S.step = (uint8_t)step;
-    if (S.nopen >= S.limit) { if (!S.danger) S.danger = 4; } else S.danger = 0;
+    if (S.nopen >= S.limit) {                                   /* the countdown, a beep a number, each one higher */
+        const int fresh = !S.danger; if (fresh) S.danger = 4;
+        if (fresh || step == 0) syn_blip(440.f + 110.f * (float)(4 - S.danger), 0.16f, 0.16f);
+    } else S.danger = 0;
     wild = S.danger ? (float)(5 - S.danger) * 0.024f * (float)S.silly : 0;
     for (k = 0; k < S.nopen; k++) { int c = P[S.open[k]].p[step]; if (c < NNOTE) syn_note(&P[S.open[k]], c, wild); }
     if (S.danger == 1 && step >= 8) syn_blip(300.f + (float)step * 60.f, 0.06f, 0.12f);
