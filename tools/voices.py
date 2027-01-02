@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-only
-"""src/voices.h: what the computer and the robot, Fm-2, say. Our own voices, in nobody's likeness.
+"""src/voices.h: what the computer, the robot and Fm-2 say. Our own voices, in nobody's likeness.
   pip install espeakng-loader numpy scipy && python3 tools/voices.py
 Only when something they say changes: voices.h is kept in the repository. The speech program never says a thing quite the same
 way twice, and the nope that is kept was picked by ear. Each is 11025 samples a second, packed to four bits each (IMA ADPCM)."""
@@ -50,6 +50,6 @@ def main():
     v, p = level(x[:a], 900, .25), x[b:][:int(.07 * SR)]; v[-300:] *= np.linspace(1, 0, 300); p = p * np.exp(-np.arange(len(p)) / (.025 * SR))
     print(write([("NOPE", done(robot(np.concatenate([v, np.zeros(int(.06 * SR)), p / abs(p).max() * .6])))),
                  ("READ", done(np.concatenate([say("Your P C has been destroyed.", 150, 30, 90), np.zeros(int(.19 * SR)), say("Turn the F M one, off, and on.", 150, 30, 90)]))),
-                 ("HI", done(robot(say("Hi, I'm F M two!", 150, 45, 0))))]), "bytes")
+                 ("HI", done(say("Hi, I'm F M two!", 150, 30, 90)))]), "bytes")
 
 if __name__ == "__main__": main()
